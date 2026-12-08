@@ -67,7 +67,6 @@ describe('AuthService', () => {
 
   const mockEventBusService = {
     emit: jest.fn(),
-    emitAsync: jest.fn(),
   };
 
   beforeEach(async () => {

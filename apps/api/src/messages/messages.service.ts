@@ -296,29 +296,27 @@ export class MessagesService {
     });
   }
 
-  async listChannelMessages(channelId: string, query: MessagePaginationDto) {
-    const channel = await this.channelsRepository.findOneBy({ id: channelId });
-    if (!channel) {
-      throw new NotFoundException('channel', channelId, {
-        action: 'listChannelMessages',
-        channelId,
-        message: 'This channel does not exist or has been deleted.',
-      });
-    }
-
-    const limit = query.limit ?? 30;
-    const qb = this.messagesRepository
+  private createMessageQueryBuilder(order: 'ASC' | 'DESC') {
+    return this.messagesRepository
       .createQueryBuilder('message')
       .leftJoinAndSelect('message.attachments', 'attachment')
       .leftJoinAndSelect('message.reactions', 'reaction')
-      .where('message.channelId = :channelId', { channelId })
       .andWhere('message.isDeleted = false')
-      .orderBy('message.createdAt', 'DESC')
-      .addOrderBy('message.id', 'DESC')
-      .take(limit + 1);
+      .orderBy('message.createdAt', order)
+      .addOrderBy('message.id', order);
+  }
+
+  private async paginateMessages(
+    qb: ReturnType<Repository<Message>['createQueryBuilder']>,
+    query: MessagePaginationDto,
+    direction: 'before' | 'after',
+  ) {
+    const limit = query.limit ?? 30;
+    qb.take(limit + 1);
 
     if (query.cursor) {
-      qb.andWhere('message.createdAt < :cursor', {
+      const op = direction === 'before' ? '<' : '>';
+      qb.andWhere(`message.createdAt ${op} :cursor`, {
         cursor: new Date(query.cursor),
       });
     }
@@ -336,6 +334,24 @@ export class MessagesService {
     };
   }
 
+  async listChannelMessages(channelId: string, query: MessagePaginationDto) {
+    const channel = await this.channelsRepository.findOneBy({ id: channelId });
+    if (!channel) {
+      throw new NotFoundException('channel', channelId, {
+        action: 'listChannelMessages',
+        channelId,
+        message: 'This channel does not exist or has been deleted.',
+      });
+    }
+
+    const qb = this.createMessageQueryBuilder('DESC').andWhere(
+      'message.channelId = :channelId',
+      { channelId },
+    );
+
+    return this.paginateMessages(qb, query, 'before');
+  }
+
   async listReplies(messageId: string, query: MessagePaginationDto) {
     const parent = await this.messagesRepository.findOneBy({ id: messageId });
     if (!parent) {
@@ -346,34 +362,12 @@ export class MessagesService {
       });
     }
 
-    const limit = query.limit ?? 30;
-    const qb = this.messagesRepository
-      .createQueryBuilder('message')
-      .leftJoinAndSelect('message.attachments', 'attachment')
-      .leftJoinAndSelect('message.reactions', 'reaction')
-      .where('message.parentMessageId = :messageId', { messageId })
-      .andWhere('message.isDeleted = false')
-      .orderBy('message.createdAt', 'ASC')
-      .addOrderBy('message.id', 'ASC')
-      .take(limit + 1);
+    const qb = this.createMessageQueryBuilder('ASC').andWhere(
+      'message.parentMessageId = :messageId',
+      { messageId },
+    );
 
-    if (query.cursor) {
-      qb.andWhere('message.createdAt > :cursor', {
-        cursor: new Date(query.cursor),
-      });
-    }
-
-    const rows = await qb.getMany();
-    const hasMore = rows.length > limit;
-    const items = hasMore ? rows.slice(0, limit) : rows;
-
-    return {
-      items,
-      nextCursor:
-        hasMore && items.length
-          ? items[items.length - 1].createdAt.toISOString()
-          : null,
-    };
+    return this.paginateMessages(qb, query, 'after');
   }
 
   async listThread(rootMessageId: string, query: MessagePaginationDto) {
@@ -387,37 +381,12 @@ export class MessagesService {
       });
     }
 
-    const limit = query.limit ?? 30;
-    const qb = this.messagesRepository
-      .createQueryBuilder('message')
-      .leftJoinAndSelect('message.attachments', 'attachment')
-      .leftJoinAndSelect('message.reactions', 'reaction')
-      .where('message.id = :rootMessageId', { rootMessageId })
-      .orWhere('message.threadRootMessageId = :rootMessageId', {
-        rootMessageId,
-      })
-      .andWhere('message.isDeleted = false')
-      .orderBy('message.createdAt', 'ASC')
-      .addOrderBy('message.id', 'ASC')
-      .take(limit + 1);
+    const qb = this.createMessageQueryBuilder('ASC').andWhere(
+      '(message.id = :rootMessageId OR message.threadRootMessageId = :rootMessageId)',
+      { rootMessageId },
+    );
 
-    if (query.cursor) {
-      qb.andWhere('message.createdAt > :cursor', {
-        cursor: new Date(query.cursor),
-      });
-    }
-
-    const rows = await qb.getMany();
-    const hasMore = rows.length > limit;
-    const items = hasMore ? rows.slice(0, limit) : rows;
-
-    return {
-      items,
-      nextCursor:
-        hasMore && items.length
-          ? items[items.length - 1].createdAt.toISOString()
-          : null,
-    };
+    return this.paginateMessages(qb, query, 'after');
   }
 
   async addReaction(

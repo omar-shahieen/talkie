@@ -8,11 +8,4 @@ export class EventBusService {
   emit(event: string, payload: Record<string, unknown>): void {
     this.emitter.emit(event, { action: event, ...payload });
   }
-  //for async workflows — waits for all handlers to resolve
-  async emitAsync(
-    event: string,
-    payload: Record<string, unknown>,
-  ): Promise<void> {
-    await this.emitter.emitAsync(event, { event, ...payload });
-  }
 }

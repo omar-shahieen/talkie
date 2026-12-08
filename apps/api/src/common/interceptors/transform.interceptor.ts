@@ -17,7 +17,7 @@ export class TransformInterceptor implements NestInterceptor {
     private cls: ClsService<MyClsStore>,
   ) {}
 
-  intercept(context: ExecutionContext, next: CallHandler) {
+  intercept(_context: ExecutionContext, next: CallHandler) {
     const isDev = this.configService.get('NODE_ENV') === 'development';
 
     return next.handle().pipe(

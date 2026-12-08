@@ -6,7 +6,6 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 
-import { LoggingService } from '../../logging/logging.service';
 import { Request } from 'express';
 import { PERMISSION_SERVER_KEY } from './requireServerPermission.decorator';
 import { ServerPermissionsService } from './serverPermissions.service';
@@ -55,7 +54,6 @@ export class ServerPermissionsGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly permissionsService: ServerPermissionsService,
-    private readonly logger: LoggingService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {

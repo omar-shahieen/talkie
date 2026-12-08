@@ -1,6 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { WorkerModule } from './worker.module';
 import { LoggingService } from './logging/logging.service';
+import { registerProcessErrorHandlers } from './common/config/process-handlers';
 
 async function bootstrap() {
   const app = await NestFactory.createApplicationContext(WorkerModule, {
@@ -21,15 +22,7 @@ async function bootstrap() {
   );
 
   // Catch unhandled async errors in worker processes
-  process.on('unhandledRejection', (reason) => {
-    logger.error('Unhandled rejection in worker process', String(reason));
-    process.exit(1);
-  });
-
-  process.on('uncaughtException', (err) => {
-    logger.error('Uncaught exception in worker process', err.stack);
-    process.exit(1);
-  });
+  registerProcessErrorHandlers(logger, 'worker');
 }
 
 void bootstrap().catch((error) => {

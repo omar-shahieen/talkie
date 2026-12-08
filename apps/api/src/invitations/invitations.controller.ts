@@ -16,11 +16,8 @@ export class InvitationsController {
 
   @Delete('/:inviteCode')
   @RequireServerPermissions(Permission.Administrator)
-  async removeInvitation(
-    @Req() req: AuthenticatedRequest,
-    @Param('inviteCode') inviteCode: string,
-  ) {
-    return this.invitationsService.removeInvitation(req.user.id, inviteCode);
+  async removeInvitation(@Param('inviteCode') inviteCode: string) {
+    return this.invitationsService.removeInvitation(inviteCode);
   }
   @Post('/:inviteCode/accept')
   async acceptInvitationCode(

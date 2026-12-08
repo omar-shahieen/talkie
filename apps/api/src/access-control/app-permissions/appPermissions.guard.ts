@@ -1,8 +1,6 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 
-import { LoggingService } from '../../logging/logging.service';
-
 import { AppPermissionsService } from './appPermissions.service';
 import { AppRole } from '../../users/entities/user.entity';
 import { AuthenticatedRequest } from '../../auth/types/authenticated-request.type';
@@ -13,7 +11,6 @@ export class AppPermissionsGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly appPermissionsService: AppPermissionsService,
-    private readonly logger: LoggingService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {

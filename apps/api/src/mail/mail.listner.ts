@@ -2,15 +2,11 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { OnEvent } from '@nestjs/event-emitter';
 import { Queue } from 'bullmq';
 import { AppEvents } from '../events/events.enum';
-import { LoggingService } from '../logging/logging.service';
 import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class MailQueueListener {
-  constructor(
-    private readonly logger: LoggingService,
-    @InjectQueue('mailQueue') private mailQueue: Queue,
-  ) {}
+  constructor(@InjectQueue('mailQueue') private mailQueue: Queue) {}
 
   @OnEvent(AppEvents.USER_TFA_ENABLED)
   async handleTfaEnabledEvent(payload: { email: string }) {

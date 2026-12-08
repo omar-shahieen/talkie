@@ -1,6 +1,5 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job } from 'bullmq';
-import { LoggingService } from '../logging/logging.service';
 import { MessagesService } from './messages.service';
 import {
   HardDeleteMessageJobData,
@@ -10,10 +9,7 @@ import { MESSAGE_QUEUE } from './message.constant';
 
 @Processor(MESSAGE_QUEUE)
 export class MessageRetentionConsumer extends WorkerHost {
-  constructor(
-    private readonly messagesService: MessagesService,
-    private readonly logger: LoggingService,
-  ) {
+  constructor(private readonly messagesService: MessagesService) {
     super();
   }
 

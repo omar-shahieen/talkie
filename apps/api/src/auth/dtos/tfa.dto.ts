@@ -1,9 +1,4 @@
-import { IsEmail, IsNumberString, Length } from 'class-validator';
-
-export class InitiateTfaDto {
-  @IsEmail()
-  email!: string;
-}
+import { IsNumberString, Length } from 'class-validator';
 
 export class VerifyTfaDto {
   @IsNumberString()

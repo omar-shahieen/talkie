@@ -6,7 +6,7 @@ import {
   NestInterceptor,
 } from '@nestjs/common';
 import { Observable } from 'rxjs';
-import { Request, Response } from 'express';
+import { Response } from 'express';
 import { ClsService } from 'nestjs-cls';
 import { MyClsStore } from '../interface/cls-store.interface';
 import { AuthenticatedRequest } from '../../auth/types/authenticated-request.type';

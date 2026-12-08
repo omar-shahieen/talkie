@@ -8,5 +8,3 @@ export const Permission = {
   BanMembers: 1n << 6n,
   Administrator: 1n << 7n,
 } as const;
-
-export type ServerPermissionKey = keyof typeof Permission;

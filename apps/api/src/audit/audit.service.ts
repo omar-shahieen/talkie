@@ -16,14 +16,4 @@ export class AuditService {
     await this.auditLogsRepository.save(log);
     return log;
   }
-
-  async getLogs({ action, limit = 50 }: { action?: string; limit?: number }) {
-    return this.auditLogsRepository.find({
-      where: { action },
-      order: {
-        createdAt: 'DESC',
-      },
-      take: limit,
-    });
-  }
 }

@@ -5,6 +5,7 @@ import { LoggingService } from './logging/logging.service';
 import cookieParser from 'cookie-parser';
 import { ClassSerializerInterceptor, ValidationPipe } from '@nestjs/common';
 import { ValidationException } from './common/exceptions/domain.exception';
+import { registerProcessErrorHandlers } from './common/config/process-handlers';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
 
@@ -55,14 +56,7 @@ async function bootstrap() {
   });
 
   // Catch unhandled async errors that escape the NestJS pipeline
-  process.on('unhandledRejection', (reason) => {
-    logger.error('Unhandled rejection', String(reason));
-    process.exit(1);
-  });
-  process.on('uncaughtException', (err) => {
-    logger.error('Uncaught exception', err.stack);
-    process.exit(1);
-  });
+  registerProcessErrorHandlers(logger, 'api');
 
   await app.listen(process.env.PORT ?? 3000);
 

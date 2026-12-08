@@ -3,7 +3,6 @@ import { Invitation } from './entities/invitation.entity';
 import { DataSource, Repository } from 'typeorm';
 import { ServerMember } from '../servers/entities/server-member.entity';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
-import { LoggingService } from '../logging/logging.service';
 import {
   NotFoundException,
   BadRequestException,
@@ -18,7 +17,6 @@ export class InvitationsService {
     @InjectRepository(Invitation)
     private readonly invitationsRepository: Repository<Invitation>,
     @InjectDataSource() private dataSource: DataSource,
-    private readonly logger: LoggingService,
   ) {}
 
   private validateInvite(invite: Invitation): void {
@@ -114,7 +112,7 @@ export class InvitationsService {
     return { message: 'Invitation accepted successfully.' };
   }
 
-  async removeInvitation(userId: string, inviteCode: string) {
+  async removeInvitation(inviteCode: string) {
     const invitaion = await this.invitationsRepository.findOne({
       where: {
         inviteCode,
@@ -131,10 +129,5 @@ export class InvitationsService {
     await this.invitationsRepository.softDelete({ inviteCode });
 
     return { message: 'Invitation revoked successfully.' };
-  }
-  async getUserMemberInvites(userId: string) {
-    return this.invitationsRepository.find({
-      where: { inviterId: userId },
-    });
   }
 }
