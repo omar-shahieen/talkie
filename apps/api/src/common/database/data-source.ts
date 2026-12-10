@@ -41,5 +41,5 @@ export const dataSourceOptions: DataSourceOptions = {
   logging: process.env.DB_LOGGING === 'true',
 };
 
-export const AppDataSource = new DataSource(dataSourceOptions);
+const AppDataSource = new DataSource(dataSourceOptions);
 export default AppDataSource;

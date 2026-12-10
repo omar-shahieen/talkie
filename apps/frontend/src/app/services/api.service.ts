@@ -14,7 +14,10 @@ declare global {
 
 // Runtime config (from /config.js) takes precedence over Vite env and localhost fallback.
 export function getApiUrl(): string {
-  const runtimeUrl = window.__TALKIE_CONFIG__?.API_URL?.trim();
+  const runtimeUrl =
+    typeof window !== 'undefined'
+      ? window.__TALKIE_CONFIG__?.API_URL?.trim()
+      : undefined;
   if (runtimeUrl) {
     return runtimeUrl.replace(/\/+$/, '');
   }
@@ -77,7 +80,12 @@ export function buildApiUrl(
   const base = getApiUrl();
   const url = base.startsWith('http')
     ? new URL(`${base}${normalizedPath}`)
-    : new URL(`${base}${normalizedPath}`, window.location.origin);
+    : new URL(
+        `${base}${normalizedPath}`,
+        typeof window !== 'undefined'
+          ? window.location.origin
+          : 'http://localhost',
+      );
   return appendQuery(url, query).toString();
 }
 

@@ -28,7 +28,11 @@ import {
     }),
 
     createCacheModule(),
-    createTypeOrmModule(),
+    createTypeOrmModule({
+      enablePoolSize: true,
+      poolSizeEnvKey: 'WORKER_DB_POOL_MAX',
+      defaultPoolSize: 5,
+    }),
     createBullModule(),
     AuthModule,
     LoggingModule,

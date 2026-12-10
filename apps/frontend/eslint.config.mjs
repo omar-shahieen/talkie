@@ -15,6 +15,9 @@ export default tseslint.config(
       'react-hooks': reactHooks,
     },
     languageOptions: {
+      parserOptions: {
+        tsconfigRootDir: import.meta.dirname,
+      },
       globals: {
         ...globals.browser,
       },

@@ -5,7 +5,11 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { join } from 'node:path';
 import { LoggingService } from '../../logging/logging.service';
-import { getDatabaseUrl, getRedisUrl } from './connection-urls';
+import {
+  getDatabaseUrl,
+  getRedisCacheUrl,
+  getRedisUrl,
+} from './connection-urls';
 import { attachErrorLogging } from './redis-clients';
 import { redisOptionsFromUrl } from './redis-url';
 
@@ -24,7 +28,7 @@ export function createCacheModule() {
     imports: [ConfigModule],
     inject: [ConfigService, LoggingService],
     useFactory: (config: ConfigService, logger: LoggingService) => {
-      const keyv = createKeyv(getRedisUrl(config));
+      const keyv = createKeyv(getRedisCacheUrl(config));
       // runtime Redis drops must log, not crash with an unhandled 'error'
       attachErrorLogging(keyv, 'RedisCache', logger);
       attachErrorLogging(keyv.store as never, 'RedisCacheStore', logger);
@@ -40,6 +44,8 @@ export interface TypeOrmModuleConfigOptions {
   enableMigrations?: boolean;
   enableSynchronize?: boolean;
   enablePoolSize?: boolean;
+  poolSizeEnvKey?: 'DB_POOL_MAX' | 'WORKER_DB_POOL_MAX';
+  defaultPoolSize?: number;
 }
 
 export function createTypeOrmModule(options: TypeOrmModuleConfigOptions = {}) {
@@ -47,6 +53,8 @@ export function createTypeOrmModule(options: TypeOrmModuleConfigOptions = {}) {
     enableMigrations = false,
     enableSynchronize = false,
     enablePoolSize = false,
+    poolSizeEnvKey = 'DB_POOL_MAX',
+    defaultPoolSize = 20,
   } = options;
 
   return TypeOrmModule.forRootAsync({
@@ -58,7 +66,13 @@ export function createTypeOrmModule(options: TypeOrmModuleConfigOptions = {}) {
       retryAttempts: Number(config.get('DB_RETRY_ATTEMPTS') ?? 10),
       retryDelay: Number(config.get('DB_RETRY_DELAY_MS') ?? 3000),
       ...(enablePoolSize
-        ? { poolSize: Number(config.get('DB_POOL_MAX') || 20) }
+        ? {
+            poolSize: Number(
+              config.get(poolSizeEnvKey) ||
+                config.get('DB_POOL_MAX') ||
+                defaultPoolSize,
+            ),
+          }
         : {}),
       connectTimeoutMS: Number(
         config.get('DB_CONNECT_TIMEOUT_PER_ATTEMPT_MS') || 5000,
@@ -79,7 +93,6 @@ export function createTypeOrmModule(options: TypeOrmModuleConfigOptions = {}) {
         ? {
             migrations: [join(SRC_ROOT, 'migrations/*{.ts,.js}')],
             migrationsTableName: 'typeorm_migrations',
-            migrationsRun: config.get<string>('DB_MIGRATIONS_RUN') === 'true',
           }
         : {}),
       synchronize: enableSynchronize

@@ -5,7 +5,7 @@ import { createAdapter } from '@socket.io/redis-adapter';
 import Redis from 'ioredis';
 import { Server, ServerOptions } from 'socket.io';
 import { LoggingService } from '../../logging/logging.service';
-import { getRedisUrl } from '../config/connection-urls';
+import { getRedisCacheUrl } from '../config/connection-urls';
 import { attachErrorLogging } from '../config/redis-clients';
 import { ioRedisOptionsFromUrl } from '../config/redis-url';
 
@@ -27,7 +27,7 @@ export class RedisIoAdapter extends IoAdapter {
   }
 
   async connectToRedis(): Promise<void> {
-    const opts = ioRedisOptionsFromUrl(getRedisUrl(this.config));
+    const opts = ioRedisOptionsFromUrl(getRedisCacheUrl(this.config));
     this.pubClient = new Redis({ ...opts, lazyConnect: true });
     this.subClient = this.pubClient.duplicate();
 
@@ -46,11 +46,10 @@ export class RedisIoAdapter extends IoAdapter {
     return server;
   }
 
-  override async close(server: Parameters<IoAdapter['close']>[0]): Promise<void> {
+  override async close(
+    server: Parameters<IoAdapter['close']>[0],
+  ): Promise<void> {
     await super.close(server);
-    await Promise.allSettled([
-      this.pubClient?.quit(),
-      this.subClient?.quit(),
-    ]);
+    await Promise.allSettled([this.pubClient?.quit(), this.subClient?.quit()]);
   }
 }

@@ -8,29 +8,38 @@ async function run() {
   }
 
   const command = (process.argv[2] ?? 'up') as MigrateCommand;
+  console.log(`[migrate] Starting command="${command}"`);
 
+  console.log('[migrate] Initializing database connection...');
   await AppDataSource.initialize();
+  console.log('[migrate] Database connection initialized.');
   try {
     switch (command) {
       case 'up': {
+        console.log('[migrate] Running pending migrations...');
         const executed = await AppDataSource.runMigrations({
           transaction: 'each',
         });
         console.log(
           executed.length
-            ? `Applied ${executed.length} migration(s): ${executed.map((m) => m.name).join(', ')}`
-            : 'No pending migrations to apply.',
+            ? `[migrate] Applied ${executed.length} migration(s): ${executed.map((m) => m.name).join(', ')}`
+            : '[migrate] No pending migrations to apply.',
         );
         break;
       }
       case 'down':
       case 'revert': {
+        console.log('[migrate] Reverting last migration...');
         await AppDataSource.undoLastMigration({ transaction: 'each' });
-        console.log('Reverted last migration successfully.');
+        console.log('[migrate] Reverted last migration successfully.');
         break;
       }
       case 'status': {
+        console.log('[migrate] Checking migration status...');
         const hasPending = await AppDataSource.showMigrations();
+        console.log(
+          `[migrate] Pending migrations: ${hasPending ? 'yes' : 'no'}`,
+        );
         process.exitCode = hasPending ? 1 : 0;
         break;
       }
@@ -41,7 +50,9 @@ async function run() {
     }
   } finally {
     if (AppDataSource.isInitialized) {
+      console.log('[migrate] Closing database connection...');
       await AppDataSource.destroy();
+      console.log('[migrate] Database connection closed.');
     }
   }
 }
