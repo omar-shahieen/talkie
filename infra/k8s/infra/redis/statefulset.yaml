@@ -15,16 +15,34 @@ spec:
         app.kubernetes.io/name: talkie
         app.kubernetes.io/component: redis
     spec:
+      terminationGracePeriodSeconds: 30
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: redis
           image: redis:7-alpine
           imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           command:
             - redis-server
             - --requirepass
             - $(REDIS_PASSWORD)
             - --appendonly
             - "yes"
+            - --appendfsync
+            - everysec
+            - --auto-aof-rewrite-percentage
+            - "100"
+            - --auto-aof-rewrite-min-size
+            - 32mb
             - --maxmemory
             - "384mb"
             - --maxmemory-policy
@@ -50,6 +68,12 @@ spec:
             limits:
               memory: "512Mi"
               cpu: "250m"
+          startupProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 30
           readinessProbe:
             exec:
               command: ["redis-cli", "ping"]

@@ -4,7 +4,10 @@ kind: Kustomization
 namespace: talkie
 resources:
   - ../../base
-  - ../../infra
+  - ../../infra/postgres
+  - ../../infra/redis
+  - ../../infra/storage
+  - ../../infra/redis-cache
   # - ../../infra/monitoring
 replicas:
   - name: api

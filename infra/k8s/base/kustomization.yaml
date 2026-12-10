@@ -10,6 +10,8 @@ resources:
   - api-service.yaml
   - frontend-service.yaml
   - ingress.yaml
+  - pdb.yaml
+  - network-policies.yaml
 
 labels:
   - includeSelectors: false
