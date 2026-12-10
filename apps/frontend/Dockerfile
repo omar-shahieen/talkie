@@ -28,9 +28,6 @@ COPY --from=development /usr/src/app/apps/frontend ./apps/frontend
 
 WORKDIR /usr/src/app/apps/frontend
 
-ARG VITE_API_URL
-ENV VITE_API_URL=$VITE_API_URL
-
 RUN npm run build
 
 ENV NODE_ENV=production
@@ -51,6 +48,7 @@ LABEL org.opencontainers.image.revision="${GIT_COMMIT}" \
       builder.node.version="${NODE_VERSION}"
 
 COPY apps/frontend/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --chmod=0755 apps/frontend/docker-entrypoint.d/40-runtime-config.sh /docker-entrypoint.d/40-runtime-config.sh
 COPY --from=build /usr/src/app/apps/frontend/dist /usr/share/nginx/html
 
 EXPOSE 8080

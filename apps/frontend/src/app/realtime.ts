@@ -1,5 +1,5 @@
 import { io, Socket } from 'socket.io-client';
-import { API_URL } from './services/api.service';
+import { getApiUrl } from './services/api.service';
 import { getAccessToken } from './authStorage';
 
 let chatSocket: Socket | null = null;
@@ -37,7 +37,7 @@ export function getChatSocket(): Socket | null {
     chatSocket.disconnect();
   }
 
-  chatSocket = io(`${API_URL}/chat`, {
+  chatSocket = io(`${getApiUrl()}/chat`, {
     autoConnect: true,
     transports: ['websocket'],
     withCredentials: true,
@@ -81,7 +81,7 @@ export function getNotificationsSocket(): Socket | null {
     notificationsSocket.disconnect();
   }
 
-  notificationsSocket = io(`${API_URL}/notifications`, {
+  notificationsSocket = io(`${getApiUrl()}/notifications`, {
     autoConnect: true,
     transports: ['websocket'],
     withCredentials: true,

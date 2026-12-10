@@ -4,9 +4,25 @@ import {
   setAccessToken,
 } from '../authStorage';
 
-// Default API URL. In development the api runs on port 3000.
+declare global {
+  interface Window {
+    __TALKIE_CONFIG__?: {
+      API_URL?: string;
+    };
+  }
+}
+
+// Runtime config (from /config.js) takes precedence over Vite env and localhost fallback.
 export function getApiUrl(): string {
-  return import.meta.env?.VITE_API_URL || 'http://localhost:3000';
+  const runtimeUrl = window.__TALKIE_CONFIG__?.API_URL?.trim();
+  if (runtimeUrl) {
+    return runtimeUrl.replace(/\/+$/, '');
+  }
+  const envUrl = import.meta.env?.VITE_API_URL?.trim();
+  if (envUrl) {
+    return envUrl.replace(/\/+$/, '');
+  }
+  return 'http://localhost:3000';
 }
 export const API_URL = getApiUrl();
 
@@ -58,7 +74,10 @@ export function buildApiUrl(
   query?: RequestOptions['query'],
 ): string {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  const url = new URL(`${getApiUrl()}${normalizedPath}`);
+  const base = getApiUrl();
+  const url = base.startsWith('http')
+    ? new URL(`${base}${normalizedPath}`)
+    : new URL(`${base}${normalizedPath}`, window.location.origin);
   return appendQuery(url, query).toString();
 }
 
