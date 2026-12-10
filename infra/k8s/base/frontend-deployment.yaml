@@ -22,6 +22,12 @@ spec:
         - name: frontend
           image: omarmohamed04/talkie-frontend:latest
           imagePullPolicy: IfNotPresent
+          env:
+            - name: VITE_API_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: app-config
+                  key: VITE_API_URL
           resources:
             limits:
               memory: "128Mi"

@@ -5,13 +5,15 @@ metadata:
 spec:
   selector:
     matchLabels:
-      app: redis
+      app.kubernetes.io/name: talkie
+      app.kubernetes.io/component: redis
   serviceName: redis
   replicas: 1
   template:
     metadata:
       labels:
-        app: redis
+        app.kubernetes.io/name: talkie
+        app.kubernetes.io/component: redis
     spec:
       containers:
         - name: redis
@@ -23,6 +25,10 @@ spec:
             - $(REDIS_PASSWORD)
             - --appendonly
             - "yes"
+            - --maxmemory
+            - "384mb"
+            - --maxmemory-policy
+            - "noeviction" # prevention of job deletion when memory is full.
           env:
             - name: REDIS_PASSWORD
               valueFrom:
@@ -39,10 +45,10 @@ spec:
               name: redis
           resources:
             requests:
-              memory: "128Mi"
+              memory: "256Mi"
               cpu: "50m"
             limits:
-              memory: "256Mi"
+              memory: "512Mi"
               cpu: "250m"
           readinessProbe:
             exec:

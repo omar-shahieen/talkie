@@ -5,14 +5,17 @@ metadata:
 spec:
   selector:
     matchLabels:
-      app: postgres
+      app.kubernetes.io/name: talkie
+      app.kubernetes.io/component: postgres
   serviceName: postgres
   replicas: 1
   template:
     metadata:
       labels:
-        app: postgres
+        app.kubernetes.io/name: talkie
+        app.kubernetes.io/component: postgres
     spec:
+      terminationGracePeriodSeconds: 60
       containers:
         - name: postgres
           image: postgres:17-alpine
@@ -39,26 +42,32 @@ spec:
             - containerPort: 5432
               name: db
           resources:
-            requests:
-              memory: "256Mi"
-              cpu: "100m"
             limits:
               memory: "512Mi"
               cpu: "500m"
+            requests:
+              memory: "256Mi"
+              cpu: "100m"
           readinessProbe:
             exec:
-              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
-            initialDelaySeconds: 10
+              command:
+                - sh
+                - -c
+                - pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+            initialDelaySeconds: 5
             periodSeconds: 10
             timeoutSeconds: 5
-            failureThreshold: 3
+            failureThreshold: 5
           livenessProbe:
             exec:
-              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
-            initialDelaySeconds: 30
+              command:
+                - sh
+                - -c
+                - pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+            initialDelaySeconds: 15
             periodSeconds: 15
             timeoutSeconds: 5
-            failureThreshold: 3
+            failureThreshold: 5
           volumeMounts:
             - name: postgres-data
               mountPath: /var/lib/postgresql/data
@@ -66,6 +75,7 @@ spec:
     - metadata:
         name: postgres-data
       spec:
+        storageClassName: local-retain
         accessModes: ["ReadWriteOnce"]
         resources:
           requests:

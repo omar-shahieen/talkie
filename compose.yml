@@ -19,31 +19,6 @@ x-app-env: &app-env
   DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
   REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
 
-# Shared definition for the backend image (api + worker).
-x-app: &app-defaults
-  <<: *service-defaults
-  image: talkie-api:${GIT_COMMIT:-local-dev}
-  build:
-    context: .
-    dockerfile: apps/api/Dockerfile
-    target: production
-    args:
-      GIT_COMMIT: ${GIT_COMMIT:-local-dev}
-      NODE_ENV: ${NODE_ENV:-production}
-  env_file:
-    - ./apps/api/.env
-  environment:
-    <<: *app-env
-  networks:
-    - edge
-    - data
-    - monitoring
-  depends_on:
-    postgres:
-      condition: service_healthy
-    redis:
-      condition: service_healthy
-
 services:
   postgres:
     <<: *service-defaults
@@ -92,8 +67,17 @@ services:
       start_period: 5s
 
   api:
-    <<: *app-defaults
-    # `environment` is replaced (not merged) when redefined, so re-merge the anchor.
+    <<: *service-defaults
+    image: talkie-api:latest
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: production
+      args:
+        GIT_COMMIT: ${GIT_COMMIT:-local-dev}
+        NODE_ENV: ${NODE_ENV:-production}
+    env_file:
+      - ./apps/api/.env
     environment:
       <<: *app-env
       PORT: 3000
@@ -102,6 +86,15 @@ services:
     stop_grace_period: 25s
     ports:
       - "127.0.0.1:3000:3000"
+    networks:
+      - edge
+      - data
+      - monitoring
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     healthcheck:
       test:
         - CMD
@@ -114,22 +107,45 @@ services:
       start_period: 20s
 
   worker:
-    <<: *app-defaults
+    <<: *service-defaults
+    image: talkie-api:latest
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: production
+      args:
+        GIT_COMMIT: ${GIT_COMMIT:-local-dev}
+        NODE_ENV: ${NODE_ENV:-production}
+    env_file:
+      - ./apps/api/.env
+    environment:
+      <<: *app-env
     command: ["node", "dist/worker.js"]
     # greater than WORKER_SHUTDOWN_TIMEOUT_MS
     stop_grace_period: 45s
+    networks:
+      - edge
+      - data
+      - monitoring
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
 
   frontend:
     <<: *service-defaults
+    image: talkie-frontend:latest
     build:
       context: .
       dockerfile: apps/frontend/Dockerfile
       target: production
       args:
-        # Client-side bundle reaches api via host port
-        VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
         GIT_COMMIT: ${GIT_COMMIT:-local-dev}
         NODE_ENV: ${NODE_ENV:-production}
+    environment:
+      # Injected at container startup into /config.js (not baked at build time)
+      VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
     ports:
       - "127.0.0.1:3002:8080"
     networks:
