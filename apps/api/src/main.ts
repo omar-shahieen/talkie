@@ -1,6 +1,9 @@
 import { NestFactory, Reflector } from '@nestjs/core';
+import { ConfigService } from '@nestjs/config';
+import type { Express } from 'express';
 import { AppModule } from './app.module';
 import { LoggingService } from './logging/logging.service';
+import { RedisIoAdapter } from './common/adapters/redis-io.adapter';
 
 import cookieParser from 'cookie-parser';
 import { ClassSerializerInterceptor, ValidationPipe } from '@nestjs/common';
@@ -9,11 +12,19 @@ import { registerProcessErrorHandlers } from './common/config/process-handlers';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
 
+  // Trust the first proxy (NGINX Ingress) for client IP & X-Forwarded-Proto.
+  (app.getHttpAdapter().getInstance() as Express).set('trust proxy', 1);
+
   app.enableCors({ origin: true, credentials: true });
 
   // replace winston logger with NestJS LoggerService
   const logger = app.get(LoggingService);
   app.useLogger(logger);
+
+  const config = app.get(ConfigService);
+  const redisIoAdapter = new RedisIoAdapter(app, config, logger);
+  await redisIoAdapter.connectToRedis();
+  app.useWebSocketAdapter(redisIoAdapter);
 
   // cookie parser
   app.use(cookieParser());

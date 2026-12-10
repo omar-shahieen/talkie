@@ -56,6 +56,7 @@
     "@nestjs/typeorm": "^11.0.3",
     "@nestjs/websockets": "^11.2.7",
     "@prometheus-io/client": "^0.16.1",
+    "@socket.io/redis-adapter": "^8.3.0",
     "@willsoto/nestjs-prometheus": "^7.0.0",
     "bcrypt": "^6.0.0",
     "bullmq": "^6.4.0",
