@@ -12,7 +12,7 @@ Welcome to **Talkie**! This guide is tailored for AI agents and human developers
 
 | Package            | Directory       | Tech Stack                                                                                                        | Role / Description                                                                    |
 | ------------------ | --------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `@talkie/api`      | `apps/api`      | NestJS 11, TypeScript 5.9, TypeORM (PostgreSQL), Redis (BullMQ, Cache, Throttler), Socket.IO, Winston, Prometheus | Core REST API, WebSockets, background job worker, RBAC authorization, file processing |
+| `@talkie/api`      | `apps/api`      | NestJS 11, TypeScript 5.9, TypeORM (PostgreSQL), Redis (BullMQ, Cache), Socket.IO, Winston, Prometheus            | Core REST API, WebSockets, background job worker, RBAC authorization, file processing |
 | `@talkie/frontend` | `apps/frontend` | React 18, Vite 6, TypeScript 5.9, Chakra UI v2, Emotion, Framer Motion, Socket.IO Client, React Router v5         | Real-time single-page web client (Discord-style UI)                                   |
 
 ---
@@ -191,7 +191,6 @@ docker build -f apps/frontend/Dockerfile -t talkie-frontend .
 In `apps/api/src/app.module.ts`, guards, interceptors, and filters are registered in a specific global sequence:
 
 1. **Guards**:
-   - `ThrottlerGuard`: Global Redis-backed rate limiting.
    - `AuthJwtGuard`: **Globally enabled**. All routes require a valid JWT unless decorated with `@Public()`.
    - `ServerPermissionsGuard`: Server-scoped CASL ability checks.
    - `AppPermissionsGuard`: System-wide RBAC checks.
@@ -216,7 +215,6 @@ In `apps/api/src/app.module.ts`, guards, interceptors, and filters are registere
 - **Redis (ioredis)**: Used for:
   - Presence tracking and online heartbeats.
   - BullMQ job queues (`mail` queue, `audit` queue).
-  - Throttler rate-limit storage.
   - Cache manager.
 - **Local File Storage**: Uploaded message attachments are stored in `apps/api/uploads/messages`, compressed to WebP via Sharp, and dangerous file extensions are rejected.
 
