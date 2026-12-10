@@ -7,8 +7,13 @@ import { Channel, ChannelType } from '../../channels/entities/channel.entity';
 import { ChannelMember } from '../../channels/entities/channel-member.entity';
 import { ChannelOverwrite } from '../../channels/entities/channel-overwrite.entity';
 import { ReadState } from '../../channels/entities/readState.entity';
+import { AuditLog } from '../../audit/auditLog.entity';
+import { FriendRequest } from '../../friends/entities/friend-request.entity';
+import { Friendship } from '../../friends/entities/friendship.entity';
 import { Invitation } from '../../invitations/entities/invitation.entity';
 import { Message } from '../../messages/entities/message.entity';
+import { MessageAttachment } from '../../messages/entities/message-attachment.entity';
+import { MessageReaction } from '../../messages/entities/message-reaction.entity';
 import {
   Notification,
   NotificationType,
@@ -16,9 +21,8 @@ import {
 import { Role } from '../../roles/entities/role.entity';
 import { Server } from '../../servers/entities/server.entity';
 import { ServerMember } from '../../servers/entities/server-member.entity';
-import { UserSubscriber } from '../../users/user.subscriber';
 import { User } from '../../users/entities/user.entity';
-import { loadEnvFiles } from './data-source';
+import { dataSourceOptions, loadEnvFiles } from './data-source';
 
 loadEnvFiles();
 
@@ -38,20 +42,8 @@ if (!process.env.DATABASE_URL) {
 const AppDataSource = new DataSource({
   type: 'postgres',
   url: process.env.DATABASE_URL,
-  entities: [
-    User,
-    Server,
-    Role,
-    ServerMember,
-    Channel,
-    ChannelMember,
-    ChannelOverwrite,
-    ReadState,
-    Message,
-    Invitation,
-    Notification,
-  ],
-  subscribers: [UserSubscriber],
+  entities: dataSourceOptions.entities,
+  subscribers: dataSourceOptions.subscribers,
   synchronize: true,
   dropSchema: true,
   logging: false,
@@ -74,8 +66,13 @@ async function seed() {
   const overwriteRepo = AppDataSource.getRepository(ChannelOverwrite);
   const readStateRepo = AppDataSource.getRepository(ReadState);
   const messageRepo = AppDataSource.getRepository(Message);
+  const attachmentRepo = AppDataSource.getRepository(MessageAttachment);
+  const reactionRepo = AppDataSource.getRepository(MessageReaction);
   const invitationRepo = AppDataSource.getRepository(Invitation);
   const notificationRepo = AppDataSource.getRepository(Notification);
+  const friendshipRepo = AppDataSource.getRepository(Friendship);
+  const friendRequestRepo = AppDataSource.getRepository(FriendRequest);
+  const auditLogRepo = AppDataSource.getRepository(AuditLog);
 
   console.log('👤 Seeding users...');
   const users = await userRepo.save(
@@ -162,6 +159,11 @@ async function seed() {
       serverId: server.id,
       type: ChannelType.SERVER_TEXT,
     }),
+    channelRepo.create({
+      name: 'voice-lounge',
+      serverId: server.id,
+      type: ChannelType.SERVER_VOICE,
+    }),
   ]);
 
   const dmUsers = [users[1], users[2]];
@@ -221,13 +223,45 @@ async function seed() {
     }),
   );
 
-  await channelRepo.save([
-    channelRepo.create({
-      id: generalChannel.id,
-      lastMessageId: generalMessages.at(-1)?.id ?? null,
+  const threadRoot = generalMessages[0];
+  const threadReply = await messageRepo.save(
+    messageRepo.create({
+      content: faker.lorem.sentence(),
+      authorId: users[1].id,
+      channelId: generalChannel.id,
+      parentMessageId: threadRoot.id,
+      threadRootMessageId: threadRoot.id,
     }),
-    channelRepo.create({
-      id: dmChannel.id,
+  );
+
+  await attachmentRepo.save(
+    attachmentRepo.create({
+      messageId: threadRoot.id,
+      url: '/uploads/messages/sample-image.webp',
+      fileName: 'sample-image.webp',
+      mimeType: 'image/webp',
+      sizeBytes: 12345,
+    }),
+  );
+
+  await reactionRepo.save([
+    reactionRepo.create({
+      messageId: threadRoot.id,
+      userId: owner.id,
+      emoji: '👍',
+    }),
+    reactionRepo.create({
+      messageId: threadRoot.id,
+      userId: users[1].id,
+      emoji: '🔥',
+    }),
+  ]);
+
+  await Promise.all([
+    channelRepo.update(generalChannel.id, {
+      lastMessageId: threadReply.id,
+    }),
+    channelRepo.update(dmChannel.id, {
       lastMessageId: dmMessages.at(-1)?.id ?? null,
     }),
   ]);
@@ -238,7 +272,7 @@ async function seed() {
       readStateRepo.create({
         userId: user.id,
         channelId: generalChannel.id,
-        lastReadMessageId: generalMessages.at(-1)!.id,
+        lastReadMessageId: threadReply.id,
       }),
     ),
   );
@@ -265,6 +299,23 @@ async function seed() {
     }),
   );
 
+  console.log('🤝 Seeding friendships & friend requests...');
+  const [friendA, friendB] = [users[1].id, users[2].id].sort();
+  await friendshipRepo.save(
+    friendshipRepo.create({
+      userId1: friendA,
+      userId2: friendB,
+    }),
+  );
+
+  await friendRequestRepo.save(
+    friendRequestRepo.create({
+      senderId: users[3].id,
+      receiverId: owner.id,
+      status: 'pending',
+    }),
+  );
+
   console.log('🔔 Seeding notifications...');
   await notificationRepo.save([
     notificationRepo.create({
@@ -287,6 +338,14 @@ async function seed() {
     }),
     notificationRepo.create({
       recipientId: owner.id,
+      senderId: users[3].id,
+      content: `${users[3].username} sent you a friend request`,
+      link: '/channels/@me',
+      type: NotificationType.FRIEND_REQUEST,
+      isRead: false,
+    }),
+    notificationRepo.create({
+      recipientId: owner.id,
       senderId: users[2].id,
       serverId: server.id,
       content: `Invitation ${invitation.inviteCode} created`,
@@ -295,6 +354,18 @@ async function seed() {
       isRead: false,
     }),
   ]);
+
+  console.log('📜 Seeding audit logs...');
+  await auditLogRepo.save(
+    auditLogRepo.create({
+      action: 'SERVER_CREATED',
+      payload: {
+        serverId: server.id,
+        ownerId: owner.id,
+        name: server.name,
+      },
+    }),
+  );
 
   console.log('✅ Database seeded successfully!');
 }
