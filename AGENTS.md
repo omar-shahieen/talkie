@@ -57,8 +57,8 @@ talkie/
 │           │   ├── access-control.ts   # Client-side permission helpers
 │           │   ├── authStorage.ts      # Access token & user storage in localStorage
 │           │   └── datamodels.ts       # Frontend data interfaces
-│           ├── hooks/                  # Custom hooks: useAuth, usePresence, usePermissions, useSocketEvent
-│           ├── routes/                 # React Router v5 AppRouteProvider & route definitions
+│           ├── hooks/                  # useAuth (shared store), useChannelMessages, usePresence, usePermissions, useSocketEvent
+│           ├── routes/                 # React Router v6 AppRouteProvider & defaultRoute
 │           └── ui/
 │               ├── components/         # Reusable UI widgets (chat, sidebar, modals, etc.)
 │               ├── layouts/            # Page layouts
@@ -247,6 +247,15 @@ Two distinct namespaces are used:
   - Catches `401 Unauthorized` responses and silently requests `/auth/refresh` before retrying the original request.
   - Automatically unwraps the api's `{ results }` envelope.
 
+### 5.3 Frontend Structure & UI Conventions
+
+- **Workspace state**: `src/app/workspace.tsx` (`WorkspaceProvider` / `useWorkspace`) holds servers, channels, members, own presence and unread state, and handles `server:join`, `channel:updated` and `presence:*` socket events. `src/hooks/useChannelMessages.ts` owns paged history, live message/reaction events and threads for the open channel.
+- **Routes**: `/app`, `/servers/:serverId`, `/servers/:serverId/channels/:channelId`, `/invite/:inviteCode`, `/settings`, `/settings/admin`, `/login`, `/oauth`, `/reset-password`. No hardcoded IDs; the last channel per server is remembered in `localStorage`.
+- **Theme**: Discord-style palettes in `ui/theme/colors.tsx`; the Chakra theme in `ui/theme/theme.ts` exposes CSS variables (`--talkie-bg`, ...) per color mode. Use `useThemedColors()` or the variables, not literal colors.
+- **Components** live in `ui/components/` (ServerRail, ChannelSidebar, UserPanel, ChatHeader, MessageList/Item/Content, Composer, ThreadPanel, MemberList, modals). The old `App*` chat components were removed.
+- **Stale GET cache**: the api caches GET responses. After mutations, `fetchMyServers` / `fetchVisibleChannelsByServer` accept `{ fresh: true }` to bypass it.
+- **Message authors**: list/thread/search responses include `user: { id, name, username, avatar }`. Use `GET /servers/:id/members` for rosters with presence and `GET /users/lookup?ids=` for public profiles (`GET /users` is admin-only).
+
 ---
 
 ## 6. Guidelines for Future AI Agents
@@ -267,3 +276,10 @@ When implementing features or bug fixes, keep the following rules in mind:
    npm run build
    ```
    Ensure both api and frontend build without TypeScript or bundling errors.
+
+6. **BullMQ job IDs**: never use `:` in a custom `jobId` (BullMQ rejects it).
+7. **Row locks**: do not combine `pessimistic_write` with `relations` (Postgres cannot lock the nullable side of an outer join). Lock the row first, load relations separately.
+8. **Invite links**: set `FRONTEND_APP_URL` in `apps/api/.env`.
+9. **Authorization**: server/channel mutations are owner-only and identity comes from the JWT (never from `userId`/`requesterId` params). Channel message reads and `server:join` require membership; invite revoke is limited to the server owner or inviter. Keep these checks in services when adding endpoints.
+10. **Known gaps**: voice channels have no voice implementation; DMs cannot be created via the API.
+11. **Local UI testing**: `npm run seed` drops the schema. Only run it against a throwaway database (override `DB_*` env vars).
