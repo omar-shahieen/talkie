@@ -31,6 +31,7 @@ import { TransformInterceptor } from './common/interceptors/transform.intercepto
 import { FilesModule } from './files/files.module';
 import { PrometheusModule } from '@willsoto/nestjs-prometheus';
 import { MetricsModule } from './common/metrics/metrics.module';
+import { MetricsController } from './common/metrics/metrics.controller';
 import { LoggingService } from './logging/logging.service';
 import { getRedisUrl } from './common/config/connection-urls';
 import {
@@ -69,6 +70,7 @@ import {
 
     PrometheusModule.register({
       //GET /metrics
+      controller: MetricsController,
       defaultMetrics: { enabled: true }, // CPU, memory, event loop lag — free
       defaultLabels: {
         app: 'Talkie',
