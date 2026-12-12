@@ -82,7 +82,11 @@ function AccountTab() {
   const colors = useThemedColors();
   const user = useAuth();
   const toast = useToast();
-  const [form, setForm] = useState({ firstName: '', lastName: '', username: '' });
+  const [form, setForm] = useState({
+    firstName: '',
+    lastName: '',
+    username: '',
+  });
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -103,7 +107,11 @@ function AccountTab() {
       await reloadCurrentUser();
       toast({ title: 'Profile saved', status: 'success', duration: 2000 });
     } catch (error) {
-      toast({ title: 'Could not save', description: (error as Error).message, status: 'error' });
+      toast({
+        title: 'Could not save',
+        description: (error as Error).message,
+        status: 'error',
+      });
     } finally {
       setBusy(false);
     }
@@ -111,7 +119,14 @@ function AccountTab() {
 
   return (
     <Section title="My account" hint="This is how other people see you.">
-      <Flex align="center" gap="4" mb="5" p="4" borderRadius="8px" bg={colors.grayMedium}>
+      <Flex
+        align="center"
+        gap="4"
+        mb="5"
+        p="4"
+        borderRadius="8px"
+        bg={colors.grayMedium}
+      >
         <UserAvatar size="lg" name={user?.name} src={user?.avatar} />
         <Box>
           <Text fontWeight="600" color={colors.white}>
@@ -122,7 +137,13 @@ function AccountTab() {
           </Text>
         </Box>
       </Flex>
-      <VStack as="form" onSubmit={save} align="stretch" spacing="4" maxW="420px">
+      <VStack
+        as="form"
+        onSubmit={save}
+        align="stretch"
+        spacing="4"
+        maxW="420px"
+      >
         {(
           [
             ['firstName', 'First name'],
@@ -136,11 +157,18 @@ function AccountTab() {
               bg={colors.inputBg}
               border="none"
               value={form[key]}
-              onChange={(event) => setForm({ ...form, [key]: event.target.value })}
+              onChange={(event) =>
+                setForm({ ...form, [key]: event.target.value })
+              }
             />
           </FormControl>
         ))}
-        <Button type="submit" colorScheme="brand" alignSelf="flex-start" isLoading={busy}>
+        <Button
+          type="submit"
+          colorScheme="brand"
+          alignSelf="flex-start"
+          isLoading={busy}
+        >
           Save changes
         </Button>
       </VStack>
@@ -151,7 +179,11 @@ function AccountTab() {
 function SecurityTab() {
   const colors = useThemedColors();
   const toast = useToast();
-  const [passwords, setPasswords] = useState({ old: '', next: '', confirm: '' });
+  const [passwords, setPasswords] = useState({
+    old: '',
+    next: '',
+    confirm: '',
+  });
   const [passwordError, setPasswordError] = useState('');
   const [tfaUri, setTfaUri] = useState('');
   const [code, setCode] = useState('');
@@ -186,43 +218,84 @@ function SecurityTab() {
     }
   }
 
-  const field = { bg: colors.inputBg, border: 'none', type: 'password' } as const;
+  const field = {
+    bg: colors.inputBg,
+    border: 'none',
+    type: 'password',
+  } as const;
 
   return (
     <>
       <Section title="Change password">
-        <VStack as="form" onSubmit={submitPassword} align="stretch" spacing="4" maxW="420px">
+        <VStack
+          as="form"
+          onSubmit={submitPassword}
+          align="stretch"
+          spacing="4"
+          maxW="420px"
+        >
           <FormControl>
             <FormLabel fontSize="sm">Current password</FormLabel>
-            <Input {...field} autoComplete="current-password" value={passwords.old} onChange={(e) => setPasswords({ ...passwords, old: e.target.value })} />
+            <Input
+              {...field}
+              autoComplete="current-password"
+              value={passwords.old}
+              onChange={(e) =>
+                setPasswords({ ...passwords, old: e.target.value })
+              }
+            />
           </FormControl>
           <FormControl>
             <FormLabel fontSize="sm">New password</FormLabel>
-            <Input {...field} autoComplete="new-password" value={passwords.next} onChange={(e) => setPasswords({ ...passwords, next: e.target.value })} />
+            <Input
+              {...field}
+              autoComplete="new-password"
+              value={passwords.next}
+              onChange={(e) =>
+                setPasswords({ ...passwords, next: e.target.value })
+              }
+            />
           </FormControl>
           <FormControl>
             <FormLabel fontSize="sm">Confirm new password</FormLabel>
-            <Input {...field} autoComplete="new-password" value={passwords.confirm} onChange={(e) => setPasswords({ ...passwords, confirm: e.target.value })} />
+            <Input
+              {...field}
+              autoComplete="new-password"
+              value={passwords.confirm}
+              onChange={(e) =>
+                setPasswords({ ...passwords, confirm: e.target.value })
+              }
+            />
           </FormControl>
           {passwordError ? (
             <Text role="alert" fontSize="sm" color={colors.danger}>
               {passwordError}
             </Text>
           ) : null}
-          <Button type="submit" colorScheme="brand" alignSelf="flex-start" isDisabled={!passwords.old || !passwords.next}>
+          <Button
+            type="submit"
+            colorScheme="brand"
+            alignSelf="flex-start"
+            isDisabled={!passwords.old || !passwords.next}
+          >
             Update password
           </Button>
         </VStack>
       </Section>
 
-      <Section title="Two-factor authentication" hint="Protect your account with a code from an authenticator app.">
+      <Section
+        title="Two-factor authentication"
+        hint="Protect your account with a code from an authenticator app."
+      >
         <VStack align="stretch" spacing="4" maxW="420px">
           <Button
             alignSelf="flex-start"
             onClick={async () => {
               try {
                 setTfaUri((await initiateTfa())?.uri ?? '');
-                setTfaMessage('Add this key to your authenticator app, then enter a code below.');
+                setTfaMessage(
+                  'Add this key to your authenticator app, then enter a code below.',
+                );
               } catch (error) {
                 setTfaMessage((error as Error).message);
               }
@@ -231,19 +304,40 @@ function SecurityTab() {
             Generate setup key
           </Button>
           {tfaUri ? (
-            <Code p="3" borderRadius="6px" fontSize="xs" wordBreak="break-all" bg={colors.grayDarkest} color={colors.textMain}>
+            <Code
+              p="3"
+              borderRadius="6px"
+              fontSize="xs"
+              wordBreak="break-all"
+              bg={colors.grayDarkest}
+              color={colors.textMain}
+            >
               {tfaUri}
             </Code>
           ) : null}
           <FormControl>
             <FormLabel fontSize="sm">6-digit code</FormLabel>
-            <Input bg={colors.inputBg} border="none" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} />
+            <Input
+              bg={colors.inputBg}
+              border="none"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+            />
           </FormControl>
           <Flex gap="2">
-            <Button colorScheme="brand" isDisabled={!code} onClick={() => void toggleTfa('enable')}>
+            <Button
+              colorScheme="brand"
+              isDisabled={!code}
+              onClick={() => void toggleTfa('enable')}
+            >
               Enable
             </Button>
-            <Button isDisabled={!code} onClick={() => void toggleTfa('disable')}>
+            <Button
+              isDisabled={!code}
+              onClick={() => void toggleTfa('disable')}
+            >
               Disable
             </Button>
           </Flex>
@@ -277,11 +371,17 @@ function FriendsTab() {
       fetchIncomingFriendRequests(),
       fetchOutgoingFriendRequests(),
     ]);
-    const friendIds = friendships.map((f) => (f.userId1 === me.id ? f.userId2 : f.userId1));
+    const friendIds = friendships.map((f) =>
+      f.userId1 === me.id ? f.userId2 : f.userId1,
+    );
     const profiles = new Map(
-      (await lookupUsers([...friendIds, ...inc.map((r) => r.senderId), ...out.map((r) => r.receiverId)])).map(
-        (user) => [user.id, user],
-      ),
+      (
+        await lookupUsers([
+          ...friendIds,
+          ...inc.map((r) => r.senderId),
+          ...out.map((r) => r.receiverId),
+        ])
+      ).map((user) => [user.id, user]),
     );
     const person = (id: string, requestId?: string): Person => ({
       ...(profiles.get(id) ?? { id }),
@@ -307,7 +407,14 @@ function FriendsTab() {
   }
 
   const row = (person: Person, actions: React.ReactNode) => (
-    <Flex key={person.requestId ?? person.id} align="center" gap="3" p="3" borderRadius="8px" bg={colors.grayMedium}>
+    <Flex
+      key={person.requestId ?? person.id}
+      align="center"
+      gap="3"
+      p="3"
+      borderRadius="8px"
+      bg={colors.grayMedium}
+    >
       <UserAvatar name={fullName(person)} src={person.avatar} />
       <Box flex="1" minW={0}>
         <Text fontWeight="600" color={colors.white} isTruncated>
@@ -332,7 +439,8 @@ function FriendsTab() {
           maxW="420px"
           onSubmit={async (event: React.FormEvent) => {
             event.preventDefault();
-            if (query.trim().length < 2) return setMessage('Type at least 2 characters.');
+            if (query.trim().length < 2)
+              return setMessage('Type at least 2 characters.');
             try {
               setFound(await searchUsers(query.trim()));
               setMessage('');
@@ -341,13 +449,23 @@ function FriendsTab() {
             }
           }}
         >
-          <Input aria-label="Search users" bg={colors.inputBg} border="none" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <Input
+            aria-label="Search users"
+            bg={colors.inputBg}
+            border="none"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
           <Button type="submit" colorScheme="brand">
             Search
           </Button>
         </Flex>
         <VStack align="stretch" mt="3" maxW="480px">
-          {found?.length === 0 ? <Text fontSize="sm" color={colors.textMuted}>No users found.</Text> : null}
+          {found?.length === 0 ? (
+            <Text fontSize="sm" color={colors.textMuted}>
+              No users found.
+            </Text>
+          ) : null}
           {found?.map((user) =>
             row(
               user,
@@ -368,7 +486,14 @@ function FriendsTab() {
           )}
         </VStack>
         {message ? (
-          <Alert status="info" mt="3" maxW="480px" borderRadius="6px" fontSize="sm" role="status">
+          <Alert
+            status="info"
+            mt="3"
+            maxW="480px"
+            borderRadius="6px"
+            fontSize="sm"
+            role="status"
+          >
             <AlertIcon />
             {message}
           </Alert>
@@ -382,10 +507,21 @@ function FriendsTab() {
               row(
                 p,
                 <Flex gap="2">
-                  <Button size="sm" colorScheme="green" onClick={() => void act(() => acceptFriendRequest(p.requestId!))}>
+                  <Button
+                    size="sm"
+                    colorScheme="green"
+                    onClick={() =>
+                      void act(() => acceptFriendRequest(p.requestId!))
+                    }
+                  >
                     Accept
                   </Button>
-                  <Button size="sm" onClick={() => void act(() => rejectFriendRequest(p.requestId!))}>
+                  <Button
+                    size="sm"
+                    onClick={() =>
+                      void act(() => rejectFriendRequest(p.requestId!))
+                    }
+                  >
                     Decline
                   </Button>
                 </Flex>,
@@ -399,7 +535,17 @@ function FriendsTab() {
         <Section title={`Sent requests — ${outgoing.length}`}>
           <VStack align="stretch" maxW="480px">
             {outgoing.map((p) =>
-              row(p, <Button size="sm" onClick={() => void act(() => cancelFriendRequest(p.requestId!))}>Cancel</Button>),
+              row(
+                p,
+                <Button
+                  size="sm"
+                  onClick={() =>
+                    void act(() => cancelFriendRequest(p.requestId!))
+                  }
+                >
+                  Cancel
+                </Button>,
+              ),
             )}
           </VStack>
         </Section>
@@ -407,9 +553,23 @@ function FriendsTab() {
 
       <Section title={`Friends — ${friends.length}`}>
         <VStack align="stretch" maxW="480px">
-          {friends.length === 0 ? <Text fontSize="sm" color={colors.textMuted}>No friends yet.</Text> : null}
+          {friends.length === 0 ? (
+            <Text fontSize="sm" color={colors.textMuted}>
+              No friends yet.
+            </Text>
+          ) : null}
           {friends.map((p) =>
-            row(p, <Button size="sm" variant="ghost" color={colors.danger} onClick={() => void act(() => unfriend(p.id))}>Remove</Button>),
+            row(
+              p,
+              <Button
+                size="sm"
+                variant="ghost"
+                color={colors.danger}
+                onClick={() => void act(() => unfriend(p.id))}
+              >
+                Remove
+              </Button>,
+            ),
           )}
         </VStack>
       </Section>
@@ -423,7 +583,12 @@ function AppearanceTab() {
     <Section title="Theme" hint="Choose how Talkie looks on this device.">
       <Flex gap="3">
         {(['dark', 'light'] as const).map((mode) => (
-          <Button key={mode} colorScheme={colorMode === mode ? 'brand' : 'gray'} aria-pressed={colorMode === mode} onClick={() => setColorMode(mode)}>
+          <Button
+            key={mode}
+            colorScheme={colorMode === mode ? 'brand' : 'gray'}
+            aria-pressed={colorMode === mode}
+            onClick={() => setColorMode(mode)}
+          >
             {mode === 'dark' ? 'Dark' : 'Light'}
           </Button>
         ))}
@@ -451,7 +616,12 @@ export default function SettingsView() {
           </Button>
         ) : null}
       </Flex>
-      <Tabs index={index} onChange={(i) => setParams({ tab: TABS[i] })} colorScheme="brand" isLazy>
+      <Tabs
+        index={index}
+        onChange={(i) => setParams({ tab: TABS[i] })}
+        colorScheme="brand"
+        isLazy
+      >
         <TabList overflowX="auto">
           <Tab>My account</Tab>
           <Tab>Security</Tab>
@@ -459,10 +629,18 @@ export default function SettingsView() {
           <Tab>Appearance</Tab>
         </TabList>
         <TabPanels>
-          <TabPanel px="0" pt="6"><AccountTab /></TabPanel>
-          <TabPanel px="0" pt="6"><SecurityTab /></TabPanel>
-          <TabPanel px="0" pt="6"><FriendsTab /></TabPanel>
-          <TabPanel px="0" pt="6"><AppearanceTab /></TabPanel>
+          <TabPanel px="0" pt="6">
+            <AccountTab />
+          </TabPanel>
+          <TabPanel px="0" pt="6">
+            <SecurityTab />
+          </TabPanel>
+          <TabPanel px="0" pt="6">
+            <FriendsTab />
+          </TabPanel>
+          <TabPanel px="0" pt="6">
+            <AppearanceTab />
+          </TabPanel>
         </TabPanels>
       </Tabs>
     </>

@@ -16,13 +16,32 @@ export default function SettingsLayout({ children }: SettingsLayoutProps) {
 
   return (
     <Flex minH="100dvh" bg={colors.grayLight} justify="center">
-      <Box as="main" w="full" maxW="820px" px={{ base: '4', md: '10' }} py="8" color={colors.textMain}>
+      <Box
+        as="main"
+        w="full"
+        maxW="820px"
+        px={{ base: '4', md: '10' }}
+        py="8"
+        color={colors.textMain}
+      >
         {children}
-        <Flex mt="10" pt="6" borderTop="1px solid" borderColor={colors.border} align="center" justify="space-between">
+        <Flex
+          mt="10"
+          pt="6"
+          borderTop="1px solid"
+          borderColor={colors.border}
+          align="center"
+          justify="space-between"
+        >
           <Text fontSize="sm" color={colors.textMuted}>
             Signed in on this device
           </Text>
-          <Button variant="outline" colorScheme="red" size="sm" onClick={() => void signOut()}>
+          <Button
+            variant="outline"
+            colorScheme="red"
+            size="sm"
+            onClick={() => void signOut()}
+          >
             Log out
           </Button>
         </Flex>

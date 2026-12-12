@@ -16,7 +16,15 @@ export const STATUS_LABELS: Record<PresenceStatus, string> = {
   offline: 'Offline',
 };
 
-const PALETTE = ['#5865F2', '#3BA55D', '#C27C0E', '#D83C3E', '#9B59B6', '#0E7C86', '#C2427A'];
+const PALETTE = [
+  '#5865F2',
+  '#3BA55D',
+  '#C27C0E',
+  '#D83C3E',
+  '#9B59B6',
+  '#0E7C86',
+  '#C2427A',
+];
 
 export function colorFor(seed = '') {
   let hash = 0;
@@ -33,7 +41,13 @@ type Props = Omit<AvatarProps, 'src'> & {
   ringColor?: string;
 };
 
-export default function UserAvatar({ status, ringColor, name, src, ...rest }: Props) {
+export default function UserAvatar({
+  status,
+  ringColor,
+  name,
+  src,
+  ...rest
+}: Props) {
   return (
     <Avatar
       size="sm"

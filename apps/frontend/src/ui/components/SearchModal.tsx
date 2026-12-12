@@ -14,7 +14,10 @@ import {
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useThemedColors } from '../theme/colors';
-import { searchMessages, normalizeMessage } from '../../app/services/message.service';
+import {
+  searchMessages,
+  normalizeMessage,
+} from '../../app/services/message.service';
 import type { Message } from '../../app/datamodels';
 import { useWorkspace } from '../../app/workspace';
 import UserAvatar from './UserAvatar';
@@ -92,16 +95,28 @@ export default function SearchModal({
                 Search failed. Try again.
               </Text>
             ) : results === null ? (
-              <Text p="4" textAlign="center" fontSize="sm" color={colors.textMuted}>
+              <Text
+                p="4"
+                textAlign="center"
+                fontSize="sm"
+                color={colors.textMuted}
+              >
                 Type at least two characters.
               </Text>
             ) : results.length === 0 ? (
-              <Text p="4" textAlign="center" fontSize="sm" color={colors.textMuted}>
+              <Text
+                p="4"
+                textAlign="center"
+                fontSize="sm"
+                color={colors.textMuted}
+              >
                 No messages match “{query.trim()}”.
               </Text>
             ) : (
               results.map((message) => {
-                const channel = channels?.find((item) => item.id === message.channel_id);
+                const channel = channels?.find(
+                  (item) => item.id === message.channel_id,
+                );
                 return (
                   <Flex
                     key={message.id}
@@ -116,21 +131,33 @@ export default function SearchModal({
                     onClick={() => {
                       onClose();
                       if (serverId) {
-                        navigate(`/servers/${serverId}/channels/${message.channel_id}`, {
-                          state: { focus: message.id },
-                        });
+                        navigate(
+                          `/servers/${serverId}/channels/${message.channel_id}`,
+                          {
+                            state: { focus: message.id },
+                          },
+                        );
                       }
                     }}
                   >
-                    <UserAvatar size="sm" name={message.app_users?.name} src={message.app_users?.avatar} />
+                    <UserAvatar
+                      size="sm"
+                      name={message.app_users?.name}
+                      src={message.app_users?.avatar}
+                    />
                     <Box minW={0}>
                       <Flex gap="2" align="baseline">
-                        <Text fontWeight="600" color={colors.white} fontSize="sm">
+                        <Text
+                          fontWeight="600"
+                          color={colors.white}
+                          fontSize="sm"
+                        >
                           {message.app_users?.name}
                         </Text>
                         <Text fontSize="xs" color={colors.textMuted}>
                           {channel ? `#${channel.name} · ` : ''}
-                          {dayLabel(message.created_at)} {timeLabel(message.created_at)}
+                          {dayLabel(message.created_at)}{' '}
+                          {timeLabel(message.created_at)}
                         </Text>
                       </Flex>
                       <Text fontSize="sm" noOfLines={2} color={colors.textMain}>

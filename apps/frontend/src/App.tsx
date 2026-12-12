@@ -6,7 +6,10 @@ import { theme } from './ui/theme/theme';
 
 function App() {
   return (
-    <ChakraProvider theme={theme} toastOptions={{ defaultOptions: { position: 'top' } }}>
+    <ChakraProvider
+      theme={theme}
+      toastOptions={{ defaultOptions: { position: 'top' } }}
+    >
       <AppRouteProvider />
     </ChakraProvider>
   );

@@ -32,7 +32,9 @@ function useSubmit(isOpen: boolean, onClose: () => void) {
       await action();
       onClose();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Something went wrong.');
+      setError(
+        reason instanceof Error ? reason.message : 'Something went wrong.',
+      );
     } finally {
       setBusy(false);
     }
@@ -91,7 +93,12 @@ export function PromptDialog({
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" colorScheme="brand" isLoading={busy} isDisabled={!value.trim()}>
+          <Button
+            type="submit"
+            colorScheme="brand"
+            isLoading={busy}
+            isDisabled={!value.trim()}
+          >
             {submitLabel}
           </Button>
         </ModalFooter>
@@ -132,7 +139,11 @@ export function ConfirmDialog({
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
-          <Button colorScheme="red" isLoading={busy} onClick={() => void run(onConfirm)}>
+          <Button
+            colorScheme="red"
+            isLoading={busy}
+            onClick={() => void run(onConfirm)}
+          >
             {confirmLabel}
           </Button>
         </ModalFooter>

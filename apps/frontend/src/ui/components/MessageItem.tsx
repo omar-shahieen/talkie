@@ -157,7 +157,7 @@ export default function MessageItem({
   const name = message.app_users?.name ?? 'Unknown user';
   const mentionsMe = Boolean(
     myUsername &&
-      new RegExp(`@${myUsername}(?![\\w.-])`, 'i').test(message.text),
+    new RegExp(`@${myUsername}(?![\\w.-])`, 'i').test(message.text),
   );
 
   const reactions = new Map<string, { count: number; mine: boolean }>();
@@ -450,9 +450,9 @@ export default function MessageItem({
         title="Delete message"
         confirmLabel="Delete"
         onConfirm={async () => {
-          await (confirming === 'everyone'
-            ? deleteMessageForEveryone
-            : deleteMessage)(message.id!);
+          await (
+            confirming === 'everyone' ? deleteMessageForEveryone : deleteMessage
+          )(message.id!);
           onDeleted(message.id!);
         }}
       >

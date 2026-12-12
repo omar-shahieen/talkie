@@ -98,7 +98,10 @@ export default function ServerRail() {
       spacing="2"
       bg={colors.grayDarkest}
       overflowY="auto"
-      sx={{ '&::-webkit-scrollbar': { display: 'none' }, scrollbarWidth: 'none' }}
+      sx={{
+        '&::-webkit-scrollbar': { display: 'none' },
+        scrollbarWidth: 'none',
+      }}
     >
       <RailButton
         label="Home"
@@ -110,7 +113,11 @@ export default function ServerRail() {
       >
         <img src="/talkie-logo.png" alt="" width="48" height="48" />
       </RailButton>
-      <Divider w="32px" borderColor={colors.borderStrong} borderBottomWidth="2px" />
+      <Divider
+        w="32px"
+        borderColor={colors.borderStrong}
+        borderBottomWidth="2px"
+      />
 
       {servers?.map((server) => (
         <RailButton

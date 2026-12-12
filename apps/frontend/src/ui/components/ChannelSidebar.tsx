@@ -62,7 +62,8 @@ export default function ChannelSidebar() {
     serverId?: string;
     channelId?: string;
   }>();
-  const { server, servers, channels, reloadChannels, reloadServers } = useWorkspace();
+  const { server, servers, channels, reloadChannels, reloadServers } =
+    useWorkspace();
   const invite = useDisclosure();
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const close = () => setDialog(null);
@@ -74,7 +75,14 @@ export default function ChannelSidebar() {
   }
 
   return (
-    <Flex as="nav" aria-label="Channels" direction="column" w="240px" h="100%" bg={colors.grayMedium}>
+    <Flex
+      as="nav"
+      aria-label="Channels"
+      direction="column"
+      w="240px"
+      h="100%"
+      bg={colors.grayMedium}
+    >
       {server ? (
         <Menu matchWidth>
           <MenuButton
@@ -99,26 +107,47 @@ export default function ChannelSidebar() {
                 <MenuItem icon={<UserPlusIcon />} onClick={invite.onOpen}>
                   Invite people
                 </MenuItem>
-                <MenuItem icon={<PlusIcon />} onClick={() => setDialog({ kind: 'create-channel' })}>
+                <MenuItem
+                  icon={<PlusIcon />}
+                  onClick={() => setDialog({ kind: 'create-channel' })}
+                >
                   Create channel
                 </MenuItem>
-                <MenuItem icon={<PencilIcon />} onClick={() => setDialog({ kind: 'rename-server' })}>
+                <MenuItem
+                  icon={<PencilIcon />}
+                  onClick={() => setDialog({ kind: 'rename-server' })}
+                >
                   Rename server
                 </MenuItem>
                 <MenuDivider />
-                <MenuItem icon={<TrashIcon />} color={colors.danger} onClick={() => setDialog({ kind: 'delete-server' })}>
+                <MenuItem
+                  icon={<TrashIcon />}
+                  color={colors.danger}
+                  onClick={() => setDialog({ kind: 'delete-server' })}
+                >
                   Delete server
                 </MenuItem>
               </>
             ) : (
-              <MenuItem icon={<LogOutIcon />} color={colors.danger} onClick={() => setDialog({ kind: 'leave-server' })}>
+              <MenuItem
+                icon={<LogOutIcon />}
+                color={colors.danger}
+                onClick={() => setDialog({ kind: 'leave-server' })}
+              >
                 Leave server
               </MenuItem>
             )}
           </MenuList>
         </Menu>
       ) : (
-        <Flex h="48px" flexShrink={0} px="4" align="center" borderBottom="1px solid" borderColor={colors.grayDarkest}>
+        <Flex
+          h="48px"
+          flexShrink={0}
+          px="4"
+          align="center"
+          borderBottom="1px solid"
+          borderColor={colors.grayDarkest}
+        >
           <Text fontWeight="600" color={colors.white}>
             Talkie
           </Text>
@@ -128,7 +157,9 @@ export default function ChannelSidebar() {
       <Box flex="1" overflowY="auto" px="2" py="3">
         {!serverId ? (
           <Text fontSize="sm" color={colors.textMuted} px="2">
-            {servers?.length ? 'Pick a server on the left.' : 'Your servers will show up here.'}
+            {servers?.length
+              ? 'Pick a server on the left.'
+              : 'Your servers will show up here.'}
           </Text>
         ) : !channels ? (
           <Stack spacing="2">
@@ -139,7 +170,13 @@ export default function ChannelSidebar() {
         ) : (
           <>
             <Flex align="center" justify="space-between" px="2" mb="1">
-              <Text fontSize="12px" fontWeight="700" textTransform="uppercase" letterSpacing="0.04em" color={colors.textMuted}>
+              <Text
+                fontSize="12px"
+                fontWeight="700"
+                textTransform="uppercase"
+                letterSpacing="0.04em"
+                color={colors.textMuted}
+              >
                 Channels
               </Text>
               {isOwner ? (
@@ -156,7 +193,8 @@ export default function ChannelSidebar() {
             </Flex>
             {channels.map((channel) => {
               const active = channel.id === channelId;
-              const Icon = channel.type === 'SERVER_VOICE' ? VolumeIcon : HashIcon;
+              const Icon =
+                channel.type === 'SERVER_VOICE' ? VolumeIcon : HashIcon;
               const strong = active || channel.hasUnread;
               return (
                 <Flex
@@ -171,7 +209,14 @@ export default function ChannelSidebar() {
                   _hover={{ bg: colors.darkLight, color: colors.white }}
                 >
                   {channel.hasUnread && !active ? (
-                    <Box position="absolute" left="-8px" w="4px" h="8px" bg={colors.white} borderRightRadius="full" />
+                    <Box
+                      position="absolute"
+                      left="-8px"
+                      w="4px"
+                      h="8px"
+                      bg={colors.white}
+                      borderRightRadius="full"
+                    />
                   ) : null}
                   <Flex
                     as="button"
@@ -183,7 +228,9 @@ export default function ChannelSidebar() {
                     px="2"
                     py="6px"
                     aria-current={active ? 'page' : undefined}
-                    onClick={() => navigate(`/servers/${serverId}/channels/${channel.id}`)}
+                    onClick={() =>
+                      navigate(`/servers/${serverId}/channels/${channel.id}`)
+                    }
                   >
                     <Icon boxSize="18px" color={colors.textMuted} />
                     <Text isTruncated fontWeight={strong ? 600 : 500}>
@@ -205,10 +252,21 @@ export default function ChannelSidebar() {
                         _focusVisible={{ opacity: 1 }}
                       />
                       <MenuList color={colors.textMain}>
-                        <MenuItem icon={<PencilIcon />} onClick={() => setDialog({ kind: 'rename-channel', channel })}>
+                        <MenuItem
+                          icon={<PencilIcon />}
+                          onClick={() =>
+                            setDialog({ kind: 'rename-channel', channel })
+                          }
+                        >
                           Rename channel
                         </MenuItem>
-                        <MenuItem icon={<TrashIcon />} color={colors.danger} onClick={() => setDialog({ kind: 'delete-channel', channel })}>
+                        <MenuItem
+                          icon={<TrashIcon />}
+                          color={colors.danger}
+                          onClick={() =>
+                            setDialog({ kind: 'delete-channel', channel })
+                          }
+                        >
                           Delete channel
                         </MenuItem>
                       </MenuList>
@@ -244,7 +302,10 @@ export default function ChannelSidebar() {
         label="Channel name"
         submitLabel="Create channel"
         onSubmit={async (name) => {
-          const created = await createChannel({ name: slugify(name), serverId: serverId! });
+          const created = await createChannel({
+            name: slugify(name),
+            serverId: serverId!,
+          });
           await reloadChannels();
           navigate(`/servers/${serverId}/channels/${created.id}`);
         }}
@@ -254,7 +315,9 @@ export default function ChannelSidebar() {
         onClose={close}
         title="Rename channel"
         label="Channel name"
-        initialValue={dialog?.kind === 'rename-channel' ? dialog.channel.name : ''}
+        initialValue={
+          dialog?.kind === 'rename-channel' ? dialog.channel.name : ''
+        }
         submitLabel="Save"
         onSubmit={async (name) => {
           if (dialog?.kind !== 'rename-channel') return;
@@ -286,8 +349,8 @@ export default function ChannelSidebar() {
           if (dialog.channel.id === channelId) navigate(`/servers/${serverId}`);
         }}
       >
-        Delete #{dialog?.kind === 'delete-channel' ? dialog.channel.name : ''} and its messages? This cannot be
-        undone.
+        Delete #{dialog?.kind === 'delete-channel' ? dialog.channel.name : ''}{' '}
+        and its messages? This cannot be undone.
       </ConfirmDialog>
       <ConfirmDialog
         isOpen={dialog?.kind === 'delete-server'}

@@ -41,15 +41,25 @@ function TypingIndicator({ channelId }: { channelId: string }) {
     });
   };
 
-  useSocketEvent<any>(getChatSocket, 'typing:start', (p) => set(p, true), [channelId]);
-  useSocketEvent<any>(getChatSocket, 'typing:stop', (p) => set(p, false), [channelId]);
+  useSocketEvent<any>(getChatSocket, 'typing:start', (p) => set(p, true), [
+    channelId,
+  ]);
+  useSocketEvent<any>(getChatSocket, 'typing:stop', (p) => set(p, false), [
+    channelId,
+  ]);
 
   const names = Object.keys(typing)
     .filter((id) => id !== me?.id)
     .map((id) => members.find((member) => member.id === id)?.name ?? 'Someone');
 
   return (
-    <Box h="20px" px="5" fontSize="xs" color={colors.textMuted} aria-live="polite">
+    <Box
+      h="20px"
+      px="5"
+      fontSize="xs"
+      color={colors.textMuted}
+      aria-live="polite"
+    >
       {names.length ? (
         <Text isTruncated>
           <b>{names.slice(0, 3).join(', ')}</b>{' '}

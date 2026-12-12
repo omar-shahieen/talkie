@@ -70,10 +70,7 @@ const AppRouteProvider = () => (
         path="/servers/:serverId/channels/:channelId"
         element={workspace(<IndexView />)}
       />
-      <Route
-        path="/servers/:serverId"
-        element={workspace(<HomeView />)}
-      />
+      <Route path="/servers/:serverId" element={workspace(<HomeView />)} />
       <Route path="/settings" element={settings(<SettingsView />)} />
       <Route
         path="/settings/admin"

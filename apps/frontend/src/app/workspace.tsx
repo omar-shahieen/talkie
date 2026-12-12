@@ -58,7 +58,8 @@ export function useWorkspace() {
 /** Text channels first, #general on top, the rest alphabetical. */
 function sortChannels(list: Channel[]): Channel[] {
   const rank = (channel: Channel) =>
-    (channel.type === 'SERVER_VOICE' ? 2 : 0) + (channel.name === 'general' ? 0 : 1);
+    (channel.type === 'SERVER_VOICE' ? 2 : 0) +
+    (channel.name === 'general' ? 0 : 1);
   return [...list].sort(
     (a, b) => rank(a) - rank(b) || (a.name ?? '').localeCompare(b.name ?? ''),
   );

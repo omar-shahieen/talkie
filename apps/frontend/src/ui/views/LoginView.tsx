@@ -87,8 +87,9 @@ export default function LoginView() {
     return <Navigate to={signedInRoute} replace />;
   }
 
-  const set = (key: keyof Fields) => (event: React.ChangeEvent<HTMLInputElement>) =>
-    setFields((current) => ({ ...current, [key]: event.target.value }));
+  const set =
+    (key: keyof Fields) => (event: React.ChangeEvent<HTMLInputElement>) =>
+      setFields((current) => ({ ...current, [key]: event.target.value }));
 
   async function finishLogin(accessToken: string) {
     const payload = decodeJwtPayload(accessToken);
@@ -116,7 +117,10 @@ export default function LoginView() {
       if (!fields.tfaToken) return setError('Enter the 6-digit code.');
       setBusy(true);
       try {
-        const data = await verifyTfa({ tfaToken: fields.tfaToken, tfaLoginToken });
+        const data = await verifyTfa({
+          tfaToken: fields.tfaToken,
+          tfaLoginToken,
+        });
         if (!data?.access_token) throw new Error('Verification failed.');
         await finishLogin(data.access_token);
       } catch (reason) {
@@ -144,7 +148,10 @@ export default function LoginView() {
           passwordConfirm: fields.passwordConfirm,
         });
       }
-      const data = await login({ email: fields.email, password: fields.password });
+      const data = await login({
+        email: fields.email,
+        password: fields.password,
+      });
       if (data?.tfaRequired) {
         setTfaLoginToken(data.tfaLoginToken ?? '');
         setNotice('Enter the 6-digit code from your authenticator app.');
@@ -206,12 +213,21 @@ export default function LoginView() {
             {title}
           </Heading>
           <Text fontSize="sm" color={colors.textMuted}>
-            {mode === 'signin' ? "We're so excited to see you again!" : 'Join Talkie in a minute.'}
+            {mode === 'signin'
+              ? "We're so excited to see you again!"
+              : 'Join Talkie in a minute.'}
           </Text>
         </VStack>
 
         {notice ? (
-          <Text role="status" mb="4" p="3" borderRadius="6px" fontSize="sm" bg={colors.accentSoft}>
+          <Text
+            role="status"
+            mb="4"
+            p="3"
+            borderRadius="6px"
+            fontSize="sm"
+            bg={colors.accentSoft}
+          >
             {notice}
           </Text>
         ) : null}
@@ -219,10 +235,21 @@ export default function LoginView() {
         <VStack spacing="4" align="stretch">
           {tfaLoginToken ? (
             <FormControl isInvalid={Boolean(error)}>
-              <FormLabel fontSize="xs" fontWeight="700" textTransform="uppercase">
+              <FormLabel
+                fontSize="xs"
+                fontWeight="700"
+                textTransform="uppercase"
+              >
                 Authentication code
               </FormLabel>
-              <Input {...input} autoFocus inputMode="numeric" autoComplete="one-time-code" value={fields.tfaToken} onChange={set('tfaToken')} />
+              <Input
+                {...input}
+                autoFocus
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                value={fields.tfaToken}
+                onChange={set('tfaToken')}
+              />
               <FormErrorMessage>{error}</FormErrorMessage>
             </FormControl>
           ) : (
@@ -231,46 +258,119 @@ export default function LoginView() {
                 <>
                   <Flex gap="3">
                     <FormControl>
-                      <FormLabel fontSize="xs" fontWeight="700" textTransform="uppercase">First name</FormLabel>
-                      <Input {...input} autoComplete="given-name" value={fields.firstName} onChange={set('firstName')} />
+                      <FormLabel
+                        fontSize="xs"
+                        fontWeight="700"
+                        textTransform="uppercase"
+                      >
+                        First name
+                      </FormLabel>
+                      <Input
+                        {...input}
+                        autoComplete="given-name"
+                        value={fields.firstName}
+                        onChange={set('firstName')}
+                      />
                     </FormControl>
                     <FormControl>
-                      <FormLabel fontSize="xs" fontWeight="700" textTransform="uppercase">Last name</FormLabel>
-                      <Input {...input} autoComplete="family-name" value={fields.lastName} onChange={set('lastName')} />
+                      <FormLabel
+                        fontSize="xs"
+                        fontWeight="700"
+                        textTransform="uppercase"
+                      >
+                        Last name
+                      </FormLabel>
+                      <Input
+                        {...input}
+                        autoComplete="family-name"
+                        value={fields.lastName}
+                        onChange={set('lastName')}
+                      />
                     </FormControl>
                   </Flex>
                   <FormControl>
-                    <FormLabel fontSize="xs" fontWeight="700" textTransform="uppercase">Username</FormLabel>
-                    <Input {...input} autoComplete="username" value={fields.username} onChange={set('username')} />
+                    <FormLabel
+                      fontSize="xs"
+                      fontWeight="700"
+                      textTransform="uppercase"
+                    >
+                      Username
+                    </FormLabel>
+                    <Input
+                      {...input}
+                      autoComplete="username"
+                      value={fields.username}
+                      onChange={set('username')}
+                    />
                   </FormControl>
                 </>
               ) : null}
               <FormControl>
-                <FormLabel fontSize="xs" fontWeight="700" textTransform="uppercase">Email</FormLabel>
-                <Input {...input} type="email" autoFocus autoComplete="email" value={fields.email} onChange={set('email')} />
+                <FormLabel
+                  fontSize="xs"
+                  fontWeight="700"
+                  textTransform="uppercase"
+                >
+                  Email
+                </FormLabel>
+                <Input
+                  {...input}
+                  type="email"
+                  autoFocus
+                  autoComplete="email"
+                  value={fields.email}
+                  onChange={set('email')}
+                />
               </FormControl>
               <FormControl isInvalid={Boolean(error) && mode === 'signin'}>
-                <FormLabel fontSize="xs" fontWeight="700" textTransform="uppercase">Password</FormLabel>
+                <FormLabel
+                  fontSize="xs"
+                  fontWeight="700"
+                  textTransform="uppercase"
+                >
+                  Password
+                </FormLabel>
                 <InputGroup>
                   <Input
                     {...input}
                     type={showPassword ? 'text' : 'password'}
-                    autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                    autoComplete={
+                      mode === 'signin' ? 'current-password' : 'new-password'
+                    }
                     value={fields.password}
                     onChange={set('password')}
                   />
                   <InputRightElement w="auto" pr="1">
-                    <Button size="xs" variant="ghost" onClick={() => setShowPassword((v) => !v)} aria-pressed={showPassword}>
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-pressed={showPassword}
+                    >
                       {showPassword ? 'Hide' : 'Show'}
                     </Button>
                   </InputRightElement>
                 </InputGroup>
-                {mode === 'signin' ? <FormErrorMessage>{error}</FormErrorMessage> : null}
+                {mode === 'signin' ? (
+                  <FormErrorMessage>{error}</FormErrorMessage>
+                ) : null}
               </FormControl>
               {mode === 'signup' ? (
                 <FormControl isInvalid={Boolean(error)}>
-                  <FormLabel fontSize="xs" fontWeight="700" textTransform="uppercase">Confirm password</FormLabel>
-                  <Input {...input} type={showPassword ? 'text' : 'password'} autoComplete="new-password" value={fields.passwordConfirm} onChange={set('passwordConfirm')} />
+                  <FormLabel
+                    fontSize="xs"
+                    fontWeight="700"
+                    textTransform="uppercase"
+                  >
+                    Confirm password
+                  </FormLabel>
+                  <Input
+                    {...input}
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    value={fields.passwordConfirm}
+                    onChange={set('passwordConfirm')}
+                  />
                   <FormErrorMessage>{error}</FormErrorMessage>
                 </FormControl>
               ) : null}
@@ -278,13 +378,23 @@ export default function LoginView() {
           )}
 
           {mode === 'signin' && !tfaLoginToken ? (
-            <Button variant="link" size="sm" alignSelf="flex-start" color={colors.accentText} onClick={() => void forgotPassword()}>
+            <Button
+              variant="link"
+              size="sm"
+              alignSelf="flex-start"
+              color={colors.accentText}
+              onClick={() => void forgotPassword()}
+            >
               Forgot your password?
             </Button>
           ) : null}
 
           <Button type="submit" colorScheme="brand" size="lg" isLoading={busy}>
-            {tfaLoginToken ? 'Verify' : mode === 'signin' ? 'Log in' : 'Create account'}
+            {tfaLoginToken
+              ? 'Verify'
+              : mode === 'signin'
+                ? 'Log in'
+                : 'Create account'}
           </Button>
 
           {tfaLoginToken ? (
@@ -304,14 +414,18 @@ export default function LoginView() {
             <>
               <Flex align="center" gap="3">
                 <Divider />
-                <Text fontSize="xs" color={colors.textMuted}>OR</Text>
+                <Text fontSize="xs" color={colors.textMuted}>
+                  OR
+                </Text>
                 <Divider />
               </Flex>
               <Button as="a" href={getGoogleAuthUrl()} variant="outline">
                 Continue with Google
               </Button>
               <Text fontSize="sm" color={colors.textMuted}>
-                {mode === 'signin' ? 'Need an account? ' : 'Already have an account? '}
+                {mode === 'signin'
+                  ? 'Need an account? '
+                  : 'Already have an account? '}
                 <Button
                   variant="link"
                   size="sm"

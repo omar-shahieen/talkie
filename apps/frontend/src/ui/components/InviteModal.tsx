@@ -57,8 +57,17 @@ export default function InviteModal({
           ) : link ? (
             <>
               <Flex gap="2">
-                <Input value={link} isReadOnly aria-label="Invite link" onFocus={(e) => e.target.select()} />
-                <Button colorScheme="brand" onClick={clipboard.onCopy} flexShrink={0}>
+                <Input
+                  value={link}
+                  isReadOnly
+                  aria-label="Invite link"
+                  onFocus={(e) => e.target.select()}
+                />
+                <Button
+                  colorScheme="brand"
+                  onClick={clipboard.onCopy}
+                  flexShrink={0}
+                >
                   {clipboard.hasCopied ? 'Copied' : 'Copy'}
                 </Button>
               </Flex>

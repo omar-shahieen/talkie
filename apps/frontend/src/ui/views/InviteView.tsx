@@ -1,4 +1,12 @@
-import { Avatar, Button, Center, Heading, Spinner, Text, VStack } from '@chakra-ui/react';
+import {
+  Avatar,
+  Button,
+  Center,
+  Heading,
+  Spinner,
+  Text,
+  VStack,
+} from '@chakra-ui/react';
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { getAccessToken } from '../../app/authStorage';
@@ -40,10 +48,14 @@ export default function InviteView() {
     }
     setJoining(true);
     try {
-      const before = new Set((await fetchMyServers(user!.id!, { fresh: true })).map((s) => s.id));
+      const before = new Set(
+        (await fetchMyServers(user!.id!, { fresh: true })).map((s) => s.id),
+      );
       await acceptInvitation(inviteCode);
       sessionStorage.removeItem(PENDING_INVITE_KEY);
-      const joined = (await fetchMyServers(user!.id!, { fresh: true })).find((s) => !before.has(s.id));
+      const joined = (await fetchMyServers(user!.id!, { fresh: true })).find(
+        (s) => !before.has(s.id),
+      );
       navigate(joined ? `/servers/${joined.id}` : '/app', { replace: true });
     } catch (reason) {
       const message = (reason as Error).message;
@@ -84,12 +96,24 @@ export default function InviteView() {
             <Text fontSize="sm" color={colors.textMuted}>
               You have been invited to join
             </Text>
-            <Avatar size="xl" name={invite.name} src={invite.icon || undefined} bg={colors.accent} color="white" />
+            <Avatar
+              size="xl"
+              name={invite.name}
+              src={invite.icon || undefined}
+              bg={colors.accent}
+              color="white"
+            />
             <Heading size="lg">{invite.name}</Heading>
             <Text color={colors.textMuted} fontSize="sm">
-              {invite.memberCount} {invite.memberCount === 1 ? 'member' : 'members'}
+              {invite.memberCount}{' '}
+              {invite.memberCount === 1 ? 'member' : 'members'}
             </Text>
-            <Button w="full" colorScheme="brand" isLoading={joining} onClick={() => void join()}>
+            <Button
+              w="full"
+              colorScheme="brand"
+              isLoading={joining}
+              onClick={() => void join()}
+            >
               {signedIn ? 'Accept invite' : 'Sign in to accept'}
             </Button>
           </>

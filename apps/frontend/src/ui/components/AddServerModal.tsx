@@ -62,7 +62,9 @@ export default function AddServerModal({
       onClose();
       navigate(`/servers/${server.id}`);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Unable to create server.');
+      setError(
+        reason instanceof Error ? reason.message : 'Unable to create server.',
+      );
     } finally {
       setBusy(false);
     }
@@ -82,7 +84,12 @@ export default function AddServerModal({
             </TabList>
             <TabPanels>
               <TabPanel px="0">
-                <VStack as="form" onSubmit={submitCreate} align="stretch" spacing="4">
+                <VStack
+                  as="form"
+                  onSubmit={submitCreate}
+                  align="stretch"
+                  spacing="4"
+                >
                   <FormControl isInvalid={Boolean(error)} isRequired>
                     <FormLabel fontSize="sm">Server name</FormLabel>
                     <Input
@@ -121,8 +128,13 @@ export default function AddServerModal({
                 >
                   <FormControl isRequired>
                     <FormLabel fontSize="sm">Invite link or code</FormLabel>
-                    <Input value={invite} onChange={(event) => setInvite(event.target.value)} />
-                    <FormHelperText>Ask a server owner to send you one.</FormHelperText>
+                    <Input
+                      value={invite}
+                      onChange={(event) => setInvite(event.target.value)}
+                    />
+                    <FormHelperText>
+                      Ask a server owner to send you one.
+                    </FormHelperText>
                   </FormControl>
                   <Button type="submit" colorScheme="brand">
                     Continue

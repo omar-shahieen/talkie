@@ -72,7 +72,8 @@ export default function MessageContent({
           return <em key={index}>{part.slice(1, -1)}</em>;
 
         const mine =
-          myUsername && part.slice(1).toLowerCase() === myUsername.toLowerCase();
+          myUsername &&
+          part.slice(1).toLowerCase() === myUsername.toLowerCase();
         return (
           <Box
             as="span"

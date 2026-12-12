@@ -1,4 +1,12 @@
-import { Button, Center, Heading, Spinner, Text, VStack, useDisclosure } from '@chakra-ui/react';
+import {
+  Button,
+  Center,
+  Heading,
+  Spinner,
+  Text,
+  VStack,
+  useDisclosure,
+} from '@chakra-ui/react';
 import React from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { useThemedColors } from '../theme/colors';
@@ -17,7 +25,9 @@ export default function HomeView() {
     if (channels?.length) {
       const remembered = localStorage.getItem(lastChannelKey(serverId));
       const target = channels.find((c) => c.id === remembered) ?? channels[0];
-      return <Navigate to={`/servers/${serverId}/channels/${target.id}`} replace />;
+      return (
+        <Navigate to={`/servers/${serverId}/channels/${target.id}`} replace />
+      );
     }
   } else if (servers?.length) {
     return <Navigate to={`/servers/${servers[0].id}`} replace />;
