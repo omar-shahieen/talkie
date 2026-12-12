@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from './entities/user.entity';
-import { Brackets, Repository } from 'typeorm';
+import { Brackets, In, Repository } from 'typeorm';
 import { LoggingService } from '../logging/logging.service';
 import { ServerMember } from '../servers/entities/server-member.entity';
 import { UpdateUserDto } from './dtos/updateUser.dto';
@@ -138,6 +138,18 @@ export class UsersService {
     await this.usersRepository.softRemove(user);
 
     return { message: 'User account deleted successfully.' };
+  }
+
+  async lookupPublic(ids: string[]) {
+    const valid = ids.filter((id) =>
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id),
+    );
+    if (!valid.length) return [];
+
+    return this.usersRepository.find({
+      where: { id: In(valid) },
+      select: ['id', 'username', 'firstName', 'lastName', 'avatar'],
+    });
   }
 
   async searchByUsername(q: string, requesterId: string) {

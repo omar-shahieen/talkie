@@ -32,6 +32,12 @@ export class UsersController {
     return this.usersService.deleteProfile(user.id);
   }
 
+  // GET /users/lookup?ids=<uuid>,<uuid> — public profile fields only
+  @Get('lookup')
+  lookup(@Query('ids') ids: string) {
+    return this.usersService.lookupPublic((ids ?? '').split(',').slice(0, 50));
+  }
+
   // GET /users/search?q=alice
   @Get('search')
   searchUsers(

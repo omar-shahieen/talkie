@@ -7,11 +7,23 @@ import { ServerMember } from './entities/server-member.entity';
 import { Role } from '../roles/entities/role.entity';
 import { Channel } from '../channels/entities/channel.entity';
 import { Invitation } from '../invitations/entities/invitation.entity';
+import { User } from '../users/entities/user.entity';
+import { PresenceModule } from '../presence/presence.module';
+import { ServerMembersController } from './server-members.controller';
+import { ServerMembersService } from './server-members.service';
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Server, ServerMember, Role, Channel, Invitation]),
+    TypeOrmModule.forFeature([
+      Server,
+      ServerMember,
+      Role,
+      Channel,
+      Invitation,
+      User,
+    ]),
+    PresenceModule,
   ],
-  controllers: [ServersController],
-  providers: [ServersService],
+  controllers: [ServersController, ServerMembersController],
+  providers: [ServersService, ServerMembersService],
 })
 export class ServersModule {}

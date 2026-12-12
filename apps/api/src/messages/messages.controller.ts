@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   Headers,
   Param,
@@ -19,11 +20,21 @@ import { UpdateMessageDto } from './dtos/update-message.dto';
 import { MessagePaginationDto } from './dtos/pagination.dto';
 import { MessageReactionDto } from './dtos/reaction.dto';
 import { SearchMessagesDto } from './dtos/search-messages.dto';
+import { ChannelsService } from '../channels/channels.service';
 import { Public } from '../auth/decorators/public.decorator';
 
 @Controller('messages')
 export class MessagesController {
-  constructor(private readonly messagesService: MessagesService) {}
+  constructor(
+    private readonly messagesService: MessagesService,
+    private readonly channelsService: ChannelsService,
+  ) {}
+
+  private async assertCanReadMessage(messageId: string, userId: string) {
+    const channelId =
+      await this.messagesService.getChannelIdOfMessage(messageId);
+    await this.channelsService.assertCanAccessChannel(channelId, userId);
+  }
 
   @Post()
   create(@Body() dto: CreateMessageDto, @Req() req: AuthenticatedRequest) {
@@ -68,20 +79,32 @@ export class MessagesController {
   }
 
   @Get('channel/:channelId')
-  listByChannel(
+  async listByChannel(
     @Param('channelId') channelId: string,
     @Query() query: MessagePaginationDto,
+    @Req() req: AuthenticatedRequest,
   ) {
+    await this.channelsService.assertCanAccessChannel(channelId, req.user.id);
     return this.messagesService.listChannelMessages(channelId, query);
   }
 
   @Get(':id/replies')
-  listReplies(@Param('id') id: string, @Query() query: MessagePaginationDto) {
+  async listReplies(
+    @Param('id') id: string,
+    @Query() query: MessagePaginationDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    await this.assertCanReadMessage(id, req.user.id);
     return this.messagesService.listReplies(id, query);
   }
 
   @Get(':id/thread')
-  listThread(@Param('id') id: string, @Query() query: MessagePaginationDto) {
+  async listThread(
+    @Param('id') id: string,
+    @Query() query: MessagePaginationDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    await this.assertCanReadMessage(id, req.user.id);
     return this.messagesService.listThread(id, query);
   }
 
@@ -104,7 +127,27 @@ export class MessagesController {
   }
 
   @Get('search/query')
-  search(@Query() query: SearchMessagesDto) {
+  async search(
+    @Query() query: SearchMessagesDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    if (query.channelId) {
+      await this.channelsService.assertCanAccessChannel(
+        query.channelId,
+        req.user.id,
+      );
+    } else if (query.serverId) {
+      if (
+        !(await this.channelsService.isMemberOfServer(
+          query.serverId,
+          req.user.id,
+        ))
+      ) {
+        throw new ForbiddenException('You are not a member of this server.');
+      }
+    } else {
+      throw new BadRequestException('channelId or serverId is required.');
+    }
     return this.messagesService.search(query);
   }
 }

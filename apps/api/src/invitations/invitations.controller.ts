@@ -2,8 +2,6 @@ import { Controller, Delete, Get, Param, Post, Req } from '@nestjs/common';
 import { InvitationsService } from './invitations.service';
 import { type AuthenticatedRequest } from '../auth/types/authenticated-request.type';
 import { Public } from '../auth/decorators/public.decorator';
-import { RequireServerPermissions } from '../access-control/server-permissions/requireServerPermission.decorator';
-import { Permission } from '../access-control/server-permissions/serverPermissions.constants';
 
 @Controller('invitations')
 export class InvitationsController {
@@ -15,9 +13,11 @@ export class InvitationsController {
   }
 
   @Delete('/:inviteCode')
-  @RequireServerPermissions(Permission.Administrator)
-  async removeInvitation(@Param('inviteCode') inviteCode: string) {
-    return this.invitationsService.removeInvitation(inviteCode);
+  async removeInvitation(
+    @Req() req: AuthenticatedRequest,
+    @Param('inviteCode') inviteCode: string,
+  ) {
+    return this.invitationsService.removeInvitation(inviteCode, req.user.id);
   }
   @Post('/:inviteCode/accept')
   async acceptInvitationCode(

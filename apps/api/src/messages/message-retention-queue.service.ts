@@ -17,7 +17,8 @@ export class MessageRetentionQueueService {
       'hard-delete-message',
       { messageId },
       {
-        jobId: `hard-delete-message:${messageId}`,
+        // BullMQ rejects custom job ids containing ':'.
+        jobId: `hard-delete-message-${messageId}`,
         delay: HARD_DELETE_DELAY_MS,
         removeOnComplete: true,
         removeOnFail: true,

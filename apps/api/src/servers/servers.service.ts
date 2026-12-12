@@ -140,8 +140,18 @@ export class ServersService {
     return server;
   }
 
-  async update(id: string, updateServerDto: UpdateServerDto): Promise<Server> {
+  async update(
+    id: string,
+    updateServerDto: UpdateServerDto,
+    requesterId?: string,
+  ): Promise<Server> {
     const server = await this.findOne(id);
+    if (requesterId !== undefined && server.ownerId !== requesterId) {
+      throw new ForbiddenException(
+        'Only the server owner can edit this server.',
+        { action: 'update', serverId: id, requesterId },
+      );
+    }
     const next = { ...updateServerDto };
     if (next.tags) {
       next.tags = this.normalizeTags(next.tags);

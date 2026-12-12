@@ -7,7 +7,12 @@ import { In, Repository } from 'typeorm';
 import { Permission } from '../access-control/server-permissions/serverPermissions.constants';
 import { ReadState } from './entities/readState.entity';
 import { ServerPermissionsService } from '../access-control/server-permissions/serverPermissions.service';
-import { NotFoundException } from '../common/exceptions/domain.exception';
+import {
+  ForbiddenException,
+  NotFoundException,
+} from '../common/exceptions/domain.exception';
+import { Server } from '../servers/entities/server.entity';
+import { ServerMember } from '../servers/entities/server-member.entity';
 
 @Injectable()
 export class ChannelsService {
@@ -19,7 +24,52 @@ export class ChannelsService {
     private readonly permissionsService: ServerPermissionsService,
   ) {}
 
-  async create(createChannelDto: CreateChannelDto): Promise<Channel> {
+  private async assertServerOwner(serverId: string, userId: string) {
+    const server = await this.channelsRepository.manager.findOneBy(Server, {
+      id: serverId,
+    });
+    if (!server) {
+      throw new NotFoundException('server', serverId, { serverId });
+    }
+    if (server.ownerId !== userId) {
+      throw new ForbiddenException(
+        'Only the server owner can manage channels.',
+        { serverId, userId },
+      );
+    }
+  }
+
+  async isMemberOfServer(serverId: string, userId: string) {
+    return this.channelsRepository.manager.existsBy(ServerMember, {
+      serverId,
+      memberId: userId,
+    });
+  }
+
+  /** True if the user may read the channel (DM participant or can view it). */
+  async canAccessChannel(channelId: string, userId: string) {
+    return (
+      (await this.isDmMember(channelId, userId)) ||
+      (await this.isServerMember(channelId, userId))
+    );
+  }
+
+  async assertCanAccessChannel(channelId: string, userId: string) {
+    if (!(await this.canAccessChannel(channelId, userId))) {
+      throw new ForbiddenException('You do not have access to this channel.', {
+        channelId,
+        userId,
+      });
+    }
+  }
+
+  async create(
+    createChannelDto: CreateChannelDto,
+    requesterId?: string,
+  ): Promise<Channel> {
+    if (requesterId !== undefined) {
+      await this.assertServerOwner(createChannelDto.serverId, requesterId);
+    }
     const channel = this.channelsRepository.create(createChannelDto);
     return this.channelsRepository.save(channel);
   }
@@ -42,14 +92,21 @@ export class ChannelsService {
   async update(
     id: string,
     updateChannelDto: UpdateChannelDto,
+    requesterId?: string,
   ): Promise<Channel> {
     const channel = await this.findOne(id);
+    if (requesterId !== undefined && channel.serverId) {
+      await this.assertServerOwner(channel.serverId, requesterId);
+    }
     Object.assign(channel, updateChannelDto);
     return this.channelsRepository.save(channel);
   }
 
-  async remove(id: string): Promise<void> {
+  async remove(id: string, requesterId?: string): Promise<void> {
     const channel = await this.findOne(id);
+    if (requesterId !== undefined && channel.serverId) {
+      await this.assertServerOwner(channel.serverId, requesterId);
+    }
     await this.channelsRepository.remove(channel);
   }
 

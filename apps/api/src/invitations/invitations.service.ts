@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Invitation } from './entities/invitation.entity';
 import { DataSource, Repository } from 'typeorm';
 import { ServerMember } from '../servers/entities/server-member.entity';
+import { Server } from '../servers/entities/server.entity';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import {
   NotFoundException,
@@ -68,9 +69,10 @@ export class InvitationsService {
 
   async acceptInviationCode(userId: string, inviteCode: string) {
     await this.dataSource.transaction(async (manager) => {
+      // Lock only the invitation row: Postgres cannot apply FOR UPDATE to the
+      // nullable side of the joins that loading the server relations needs.
       const invite = await manager.findOne(Invitation, {
         where: { inviteCode },
-        relations: ['server', 'server.members', 'server.roles'],
         lock: { mode: 'pessimistic_write' }, // This row is now locked for others
       });
 
@@ -83,7 +85,12 @@ export class InvitationsService {
 
       this.validateInvite(invite);
 
-      const existingMember = invite.server.members.filter(
+      const server = await manager.findOneOrFail(Server, {
+        where: { id: invite.serverId },
+        relations: ['members', 'roles'],
+      });
+
+      const existingMember = server.members.filter(
         (m) => userId === m.memberId,
       )[0];
       if (existingMember) {
@@ -92,12 +99,10 @@ export class InvitationsService {
         );
       }
 
-      const everyoneRole = invite.server.roles.filter(
-        (role) => role.isEveryone,
-      );
+      const everyoneRole = server.roles.filter((role) => role.isEveryone);
 
       const member = manager.create(ServerMember, {
-        serverId: invite.server.id,
+        serverId: server.id,
         memberId: userId,
         roles: everyoneRole ?? [],
       });
@@ -112,7 +117,7 @@ export class InvitationsService {
     return { message: 'Invitation accepted successfully.' };
   }
 
-  async removeInvitation(inviteCode: string) {
+  async removeInvitation(inviteCode: string, requesterId: string) {
     const invitaion = await this.invitationsRepository.findOne({
       where: {
         inviteCode,
@@ -124,6 +129,16 @@ export class InvitationsService {
         inviteCode,
         message: 'This invite code does not exist or has been revoked.',
       });
+    }
+
+    // The route has no serverId, so the guard cannot resolve it: check here.
+    const isOwner = invitaion.server?.ownerId === requesterId;
+    const isInviter = invitaion.inviterId === requesterId;
+    if (!isOwner && !isInviter) {
+      throw new ForbiddenException(
+        'Only the server owner or the inviter can revoke this invite.',
+        { inviteCode, requesterId },
+      );
     }
 
     await this.invitationsRepository.softDelete({ inviteCode });

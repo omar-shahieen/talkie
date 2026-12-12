@@ -141,10 +141,17 @@ export class ChatGateway
   }
 
   @SubscribeMessage('server:join')
-  joinServer(
+  async joinServer(
     @ConnectedSocket() client: AuthenticatedSocket,
     @MessageBody() serverId: string,
   ) {
+    const isMember = await this.channelsService.isMemberOfServer(
+      serverId,
+      client.data.user.id,
+    );
+    if (!isMember) {
+      throw new WsException('user is Forbidden to join this server');
+    }
     void client.join(this.serverRoom(serverId));
     return { event: 'server:joined', serverId };
   }

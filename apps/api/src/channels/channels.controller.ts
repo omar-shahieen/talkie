@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   Param,
   Patch,
@@ -18,8 +19,11 @@ export class ChannelsController {
   constructor(private readonly channelsService: ChannelsService) {}
 
   @Post()
-  create(@Body() createChannelDto: CreateChannelDto) {
-    return this.channelsService.create(createChannelDto);
+  create(
+    @Body() createChannelDto: CreateChannelDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.channelsService.create(createChannelDto, req.user.id);
   }
 
   @Get()
@@ -31,7 +35,11 @@ export class ChannelsController {
   findVisibleByServer(
     @Param('serverId') serverId: string,
     @Param('userId') userId: string,
+    @Req() req: AuthenticatedRequest,
   ) {
+    if (userId !== req.user.id) {
+      throw new ForbiddenException('You can only list your own channels.');
+    }
     return this.channelsService.findVisibleByServer(serverId, userId);
   }
 
@@ -41,13 +49,17 @@ export class ChannelsController {
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateChannelDto: UpdateChannelDto) {
-    return this.channelsService.update(id, updateChannelDto);
+  update(
+    @Param('id') id: string,
+    @Body() updateChannelDto: UpdateChannelDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.channelsService.update(id, updateChannelDto, req.user.id);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.channelsService.remove(id);
+  remove(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
+    return this.channelsService.remove(id, req.user.id);
   }
 
   @Post('/:channelId/ack')

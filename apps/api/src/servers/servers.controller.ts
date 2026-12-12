@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   Param,
   Patch,
@@ -38,7 +39,13 @@ export class ServersController {
   }
 
   @Get('mine/:userId')
-  findForUser(@Param('userId') userId: string) {
+  findForUser(
+    @Param('userId') userId: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    if (userId !== req.user.id) {
+      throw new ForbiddenException('You can only list your own servers.');
+    }
     return this.serversService.findForUser(userId);
   }
 
@@ -49,7 +56,14 @@ export class ServersController {
   }
 
   @Delete(':id/leave/:userId')
-  leave(@Param('id') id: string, @Param('userId') userId: string) {
+  leave(
+    @Param('id') id: string,
+    @Param('userId') userId: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    if (userId !== req.user.id) {
+      throw new ForbiddenException('You can only leave a server yourself.');
+    }
     return this.serversService.leaveServer(id, userId);
   }
 
@@ -59,13 +73,18 @@ export class ServersController {
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateServerDto: UpdateServerDto) {
-    return this.serversService.update(id, updateServerDto);
+  update(
+    @Param('id') id: string,
+    @Body() updateServerDto: UpdateServerDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.serversService.update(id, updateServerDto, req.user.id);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string, @Query('requesterId') requesterId: string) {
-    return this.serversService.remove(id, requesterId);
+  remove(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
+    // Identity comes from the JWT, never from a client-supplied query param.
+    return this.serversService.remove(id, req.user.id);
   }
 
   @Post('/:serverId/invitation')

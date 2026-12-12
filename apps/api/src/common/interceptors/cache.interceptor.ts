@@ -14,6 +14,8 @@ export class HttpCacheInterceptor extends CacheInterceptor {
     // Do not cache personal user profile or health/readiness/metrics probes
     if (
       req?.url?.includes('/users/me') ||
+      // Messages are real-time data and access-checked per request.
+      req?.url?.startsWith('/messages') ||
       req?.url?.startsWith('/health') ||
       req?.url?.startsWith('/ready') ||
       req?.url?.startsWith('/metrics')

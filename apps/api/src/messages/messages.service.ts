@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, In, Repository } from 'typeorm';
 import { Message } from './entities/message.entity';
 import { Channel, ChannelType } from '../channels/entities/channel.entity';
 import { MessageAttachment } from './entities/message-attachment.entity';
@@ -326,7 +326,7 @@ export class MessagesService {
     const items = hasMore ? rows.slice(0, limit) : rows;
 
     return {
-      items,
+      items: await this.withAuthors(items),
       nextCursor:
         hasMore && items.length
           ? items[items.length - 1].createdAt.toISOString()
@@ -350,6 +350,20 @@ export class MessagesService {
     );
 
     return this.paginateMessages(qb, query, 'before');
+  }
+
+  async getChannelIdOfMessage(messageId: string): Promise<string> {
+    const message = await this.messagesRepository.findOne({
+      where: { id: messageId },
+      select: ['id', 'channelId'],
+    });
+    if (!message) {
+      throw new NotFoundException('message', messageId, {
+        messageId,
+        message: 'This message does not exist or has been deleted.',
+      });
+    }
+    return message.channelId;
   }
 
   async listReplies(messageId: string, query: MessagePaginationDto) {
@@ -382,8 +396,10 @@ export class MessagesService {
     }
 
     const qb = this.createMessageQueryBuilder('ASC').andWhere(
-      '(message.id = :rootMessageId OR message.threadRootMessageId = :rootMessageId)',
-      { rootMessageId },
+      // Separate parameters: `id` is uuid but `threadRootMessageId` is varchar,
+      // and one shared parameter cannot have both types.
+      '(message.id = :rootId OR message.threadRootMessageId = :rootThreadId)',
+      { rootId: rootMessageId, rootThreadId: rootMessageId },
     );
 
     return this.paginateMessages(qb, query, 'after');
@@ -492,7 +508,7 @@ export class MessagesService {
           .filter((item): item is Message => Boolean(item));
 
         return {
-          items: sorted,
+          items: await this.withAuthors(sorted),
           total: sorted.length,
           engine: 'elasticsearch',
         };
@@ -546,7 +562,43 @@ export class MessagesService {
 
     const [items, total] = await qb.getManyAndCount();
 
-    return { items, total, engine: 'postgres' };
+    return {
+      items: await this.withAuthors(items),
+      total,
+      engine: 'postgres',
+    };
+  }
+
+  /** Attaches each author's public profile, shaped like the
+   * `message:created` socket payload. */
+  private async withAuthors(messages: Message[]) {
+    if (!messages.length) {
+      return messages;
+    }
+
+    const authors = await this.usersRepository.find({
+      where: { id: In([...new Set(messages.map((m) => m.authorId))]) },
+      select: ['id', 'username', 'firstName', 'lastName', 'avatar'],
+      withDeleted: true,
+    });
+    const byId = new Map(authors.map((author) => [author.id, author]));
+
+    return messages.map((message) => {
+      const author = byId.get(message.authorId);
+      return {
+        ...message,
+        user: author
+          ? {
+              id: author.id,
+              name: [author.firstName, author.lastName]
+                .filter(Boolean)
+                .join(' '),
+              username: author.username,
+              avatar: author.avatar,
+            }
+          : undefined,
+      };
+    });
   }
 
   private async emitMessageCreatedEvents(
