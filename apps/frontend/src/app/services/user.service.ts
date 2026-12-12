@@ -41,3 +41,19 @@ export async function searchUsers(query: string): Promise<UserPayload[]> {
 
   return Array.isArray(data) ? (data as UserPayload[]) : [];
 }
+
+export async function lookupUsers(ids: string[]): Promise<UserPayload[]> {
+  if (!ids.length) return [];
+  const data = await requestJson<unknown>('/users/lookup', {
+    query: { ids: ids.join(',') },
+  });
+  return Array.isArray(data) ? (data as UserPayload[]) : [];
+}
+
+export async function updateProfile(changes: {
+  firstName?: string;
+  lastName?: string;
+  username?: string;
+}) {
+  return requestJson('/users/me', { method: 'PATCH', body: changes });
+}

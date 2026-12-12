@@ -217,21 +217,20 @@ frontend/
     │
     ├── routes/                   # Routing configuration
     │   ├── AppRouteProvider.tsx  # All route definitions with auth guards
-    │   └── defaultRoute.ts      # Smart redirect (to first server/channel)
+    │   └── defaultRoute.ts      # Redirect to /login, pending invite, or /app
     │
     └── ui/                       # UI layer
         ├── components/           # Reusable UI components
-        │   ├── AppChatContainer.tsx       # Main chat message area
-        │   ├── AppChatInput.tsx           # Message input with file upload
-        │   ├── AppLeftSidebar.tsx         # Server + channel sidebar
-        │   ├── AppMainSidebar.tsx         # Server icon rail
-        │   ├── AppMainTopbar.tsx          # Channel header + actions
-        │   ├── AppRightSidebar.tsx        # Member list sidebar
-        │   ├── AppMemberList.tsx          # Online/offline member groups
-        │   ├── AppThreadPanel.tsx         # Thread conversation panel
+        │   ├── ServerRail.tsx             # Server icon rail
+        │   ├── ChannelSidebar.tsx         # Channel list + server/channel management
+        │   ├── UserPanel.tsx              # Status menu, theme toggle, settings, logout
+        │   ├── ChatHeader.tsx             # Channel header, search, notifications
+        │   ├── MessageList.tsx / MessageItem.tsx / MessageContent.tsx
+        │   ├── Composer.tsx               # Message input, attachments, emoji, mentions
+        │   ├── ThreadPanel.tsx            # Thread side panel
+        │   ├── MemberList.tsx             # Online/offline member groups
+        │   ├── SearchModal.tsx, AddServerModal.tsx, InviteModal.tsx, EmojiPicker.tsx
         │   ├── AppNotificationCenter.tsx  # Notification dropdown
-        │   ├── AppCategoryList.tsx        # Channel categories
-        │   ├── AppCategoryChannelList.tsx # Channels within a category
         │   └── ...
         │
         ├── views/                # Page-level components

@@ -1,20 +1,57 @@
-import React from 'react';
-import { Box } from '@chakra-ui/react';
+import React, { createContext, useContext, useEffect } from 'react';
+import {
+  Box,
+  Drawer,
+  DrawerContent,
+  DrawerOverlay,
+  Flex,
+  useDisclosure,
+} from '@chakra-ui/react';
+import { useLocation } from 'react-router-dom';
+import ServerRail from '../components/ServerRail';
+import ChannelSidebar from '../components/ChannelSidebar';
+import { WorkspaceProvider } from '../../app/workspace';
 
-import AppLeftSidebar from '../components/AppLeftSidebar';
-import AppMainContent from '../components/AppMainContent';
-import AppMainSidebar from '../components/AppMainSidebar';
+const NavContext = createContext<() => void>(() => {});
 
-type Props = {
+/** Opens the server and channel navigation on small screens. */
+export const useOpenNav = () => useContext(NavContext);
+
+export default function AppMainLayout({
+  children,
+}: {
   children: React.ReactNode;
-};
+}) {
+  const { isOpen, onOpen, onClose } = useDisclosure();
+  const { pathname } = useLocation();
 
-export default function AppMainLayout({ children }: Props) {
+  useEffect(() => {
+    onClose();
+  }, [pathname, onClose]);
+
+  const nav = (
+    <Flex h="100%">
+      <ServerRail />
+      <ChannelSidebar />
+    </Flex>
+  );
+
   return (
-    <Box height="100vh" display="flex" justifyContent="space-between">
-      <AppMainSidebar />
-      <AppLeftSidebar />
-      <AppMainContent>{children}</AppMainContent>
-    </Box>
+    <WorkspaceProvider>
+      <NavContext.Provider value={onOpen}>
+        <Flex h="100dvh" overflow="hidden">
+          <Box display={{ base: 'none', md: 'block' }} flexShrink={0}>
+            {nav}
+          </Box>
+          <Drawer isOpen={isOpen} onClose={onClose} placement="left">
+            <DrawerOverlay />
+            <DrawerContent maxW="312px">{nav}</DrawerContent>
+          </Drawer>
+          <Flex as="main" flex="1" minW={0} direction="column">
+            {children}
+          </Flex>
+        </Flex>
+      </NavContext.Provider>
+    </WorkspaceProvider>
   );
 }

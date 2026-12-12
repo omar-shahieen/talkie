@@ -1,6 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { getAccessToken } from '../app/authStorage';
-import { refreshAccessToken } from '../app/services/api.service';
 import { fetchCurrentUser } from '../app/services/user.service';
 
 /** Matches the subset of user fields stored in localStorage by login/OAuth flows. */
@@ -9,11 +8,13 @@ export type TalkieUser = {
   email?: string;
   name?: string;
   username?: string;
+  firstName?: string;
+  lastName?: string;
   avatar?: string | null;
   appRole?: string;
 };
 
-function getStoredUser(): TalkieUser | null {
+function readStoredUser(): TalkieUser | null {
   try {
     const value = localStorage.getItem('user');
     return value ? (JSON.parse(value) as TalkieUser) : null;
@@ -22,57 +23,60 @@ function getStoredUser(): TalkieUser | null {
   }
 }
 
+let current = readStoredUser();
+let loadedForToken: string | null = null;
+const listeners = new Set<() => void>();
+
+function publish(user: TalkieUser | null) {
+  current = user;
+  listeners.forEach((listener) => listener());
+}
+
+/** Fetches the profile once per session; every `useAuth` shares the result. */
+export async function reloadCurrentUser(): Promise<void> {
+  loadedForToken = getAccessToken();
+  if (!loadedForToken) {
+    publish(null);
+    return;
+  }
+
+  try {
+    const me = await fetchCurrentUser();
+    if (!me?.id) return;
+
+    const user: TalkieUser = {
+      id: me.id,
+      email: me.email ?? '',
+      name:
+        [me.firstName, me.lastName].filter(Boolean).join(' ') ||
+        me.username ||
+        (me.email ?? 'User').split('@')[0],
+      username: me.username ?? '',
+      firstName: me.firstName ?? '',
+      lastName: me.lastName ?? '',
+      appRole: me.appRole ?? 'user',
+      avatar: me.avatar ?? null,
+    };
+    localStorage.setItem('user', JSON.stringify(user));
+    publish(user);
+  } catch {
+    // Keep the cached identity while the profile endpoint is unavailable.
+    loadedForToken = null;
+  }
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
 export function useAuth(): TalkieUser | null {
-  const [user, setUser] = useState<TalkieUser | null>(null);
+  const user = useSyncExternalStore(subscribe, () => current);
 
   useEffect(() => {
-    let isMounted = true;
-
-    async function syncAuth() {
-      const hasToken = Boolean(getAccessToken());
-
-      if (hasToken) {
-        await refreshAccessToken().catch(() => null);
-
-        try {
-          const me = await fetchCurrentUser();
-
-          if (me?.id) {
-            const fullName = [me.firstName, me.lastName]
-              .filter(Boolean)
-              .join(' ')
-              .trim();
-
-            const normalizedUser: TalkieUser = {
-              id: me.id,
-              email: me.email ?? '',
-              name:
-                me.name ||
-                fullName ||
-                me.username ||
-                (me.email ?? 'User').split('@')[0],
-              username: me.username ?? '',
-              appRole: me.appRole ?? 'user',
-              avatar: me.avatar ?? null,
-            };
-
-            localStorage.setItem('user', JSON.stringify(normalizedUser));
-          }
-        } catch {
-          // Keep cached identity when profile endpoint is temporarily unavailable.
-        }
-      }
-
-      if (isMounted) {
-        setUser(getStoredUser());
-      }
+    if (getAccessToken() && loadedForToken === null) {
+      void reloadCurrentUser();
     }
-
-    void syncAuth();
-
-    return () => {
-      isMounted = false;
-    };
   }, []);
 
   return user;

@@ -14,9 +14,11 @@ export async function fetchChannels(): Promise<ChannelPayload[]> {
 export async function fetchVisibleChannelsByServer(
   serverId: string,
   userId: string,
+  options: { fresh?: boolean } = {},
 ): Promise<ChannelPayload[]> {
   const data = await requestJson<unknown>(
     `/channels/server/${serverId}/visible/${userId}`,
+    { query: options.fresh ? { _: Date.now() } : undefined },
   );
 
   return Array.isArray(data) ? (data as ChannelPayload[]) : [];

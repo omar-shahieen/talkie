@@ -38,6 +38,7 @@ export interface Message extends BaseModel {
   threadRootMessageId?: string | null;
   reactions?: MessageReaction[];
   attachments?: MessageAttachment[];
+  edited_at?: string | null;
 }
 
 export interface MessageReaction extends BaseModel {

@@ -1,71 +1,74 @@
 import { useColorMode } from '@chakra-ui/react';
 
 export const colors = {
-  white: '#F3F4F6',
-  primary: '#5E6AD2',
-  dark: '#F3F4F6',
-  darkLight: '#1E222E',
-  darkMedium: '#171A23',
-  darker: '#12151C',
+  // `white` and `dark` mean "strongest text" in the current mode.
+  white: '#F2F3F5',
+  primary: '#5865F2',
+  dark: '#F2F3F5',
+  darkLight: '#3A3C43',
+  darkMedium: '#2B2D31',
+  darker: '#232428',
 
-  lightGray: '#9CA3AF',
-  grayLight: '#12151C',
-  grayMedium: '#0E1015',
-  grayDark: '#0B0D12',
-  grayDarkest: '#08090D',
+  lightGray: '#B5BAC1',
+  grayLight: '#313338', // chat surface
+  grayMedium: '#2B2D31', // sidebars
+  grayDark: '#232428', // user panel
+  grayDarkest: '#1E1F22', // server rail
 
-  // Semantic mappings
-  textMain: '#F3F4F6',
-  textDim: '#9CA3AF',
-  textMuted: '#6B7280',
-  bgMain: '#12151C',
+  textMain: '#DBDEE1',
+  textDim: '#B5BAC1',
+  textMuted: '#949BA4',
+  bgMain: '#313338',
 
-  // Professional design tokens
-  border: 'rgba(255, 255, 255, 0.07)',
-  borderStrong: 'rgba(255, 255, 255, 0.13)',
-  surfaceElevated: '#171A23',
-  accent: '#5E6AD2',
-  accentHover: '#6E7AE2',
-  accentSoft: 'rgba(94, 106, 210, 0.14)',
-  danger: '#E11D48',
-  success: '#10B981',
-  warning: '#F59E0B',
-  glassBg: 'rgba(18, 21, 28, 0.85)',
-  messageHover: 'rgba(255, 255, 255, 0.024)',
+  border: 'rgba(255, 255, 255, 0.08)',
+  borderStrong: 'rgba(255, 255, 255, 0.16)',
+  surfaceElevated: '#2B2D31',
+  floating: '#111214',
+  inputBg: '#383A40',
+  accent: '#5865F2',
+  accentHover: '#4752C4',
+  accentText: '#A5ADFF',
+  accentSoft: 'rgba(88, 101, 242, 0.18)',
+  danger: '#F23F43',
+  success: '#23A55A',
+  warning: '#F0B232',
+  glassBg: '#313338',
+  messageHover: 'rgba(0, 0, 0, 0.12)',
 };
 
-export const lightColors = {
-  white: '#111827',
-  primary: '#4F5BD5',
-  dark: '#111827',
-  darkLight: '#EDF0F5',
+export const lightColors: typeof colors = {
+  white: '#060607',
+  primary: '#5865F2',
+  dark: '#060607',
+  darkLight: '#DFE1E5',
   darkMedium: '#FFFFFF',
-  darker: '#F8F9FB',
+  darker: '#EBEDEF',
 
-  lightGray: '#4B5563',
+  lightGray: '#4E5058',
   grayLight: '#FFFFFF',
-  grayMedium: '#F8F9FB',
-  grayDark: '#F1F3F7',
-  grayDarkest: '#E5E8F0',
+  grayMedium: '#F2F3F5',
+  grayDark: '#EBEDEF',
+  grayDarkest: '#E3E5E8',
 
-  // Semantic mappings
-  textMain: '#111827',
-  textDim: '#4B5563',
-  textMuted: '#6B7280',
+  textMain: '#2E3338',
+  textDim: '#4E5058',
+  textMuted: '#5C5E66',
   bgMain: '#FFFFFF',
 
-  // Professional design tokens
-  border: 'rgba(17, 24, 39, 0.08)',
-  borderStrong: 'rgba(17, 24, 39, 0.15)',
+  border: 'rgba(6, 6, 7, 0.1)',
+  borderStrong: 'rgba(6, 6, 7, 0.2)',
   surfaceElevated: '#FFFFFF',
-  accent: '#4F5BD5',
-  accentHover: '#434EC2',
-  accentSoft: 'rgba(79, 91, 213, 0.1)',
-  danger: '#DC2626',
-  success: '#059669',
-  warning: '#D97706',
-  glassBg: 'rgba(255, 255, 255, 0.88)',
-  messageHover: 'rgba(17, 24, 39, 0.022)',
+  floating: '#FFFFFF',
+  inputBg: '#EBEDEF',
+  accent: '#5865F2',
+  accentHover: '#4752C4',
+  accentText: '#3C45A5',
+  accentSoft: 'rgba(88, 101, 242, 0.12)',
+  danger: '#DA373C',
+  success: '#1A8548',
+  warning: '#B97A0B',
+  glassBg: '#FFFFFF',
+  messageHover: 'rgba(6, 6, 7, 0.04)',
 };
 
 export function useThemedColors() {

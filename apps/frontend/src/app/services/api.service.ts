@@ -205,7 +205,20 @@ async function parseResponse(response: Response) {
   }
 }
 
-export async function refreshAccessToken(): Promise<string | null> {
+let pendingRefresh: Promise<string | null> | null = null;
+
+/**
+ * The api rotates the refresh cookie on every call, so concurrent callers must
+ * share one in-flight request or all but one of them lose their session.
+ */
+export function refreshAccessToken(): Promise<string | null> {
+  pendingRefresh ??= performRefresh().finally(() => {
+    pendingRefresh = null;
+  });
+  return pendingRefresh;
+}
+
+async function performRefresh(): Promise<string | null> {
   try {
     const response = await fetch(buildApiUrl('/auth/refresh'), {
       method: 'POST',

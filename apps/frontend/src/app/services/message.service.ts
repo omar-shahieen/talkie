@@ -16,6 +16,7 @@ export type SendMessageInput = {
   threadRootMessageId?: string | null;
   attachments?: MessageAttachmentInput[];
   guestUserId?: string | null;
+  mentions?: string[];
 };
 
 type ApiMessage = Record<string, any>;
@@ -80,6 +81,7 @@ export function normalizeMessage(record: ApiMessage): Message {
     parentMessageId: record.parentMessageId ?? record.parent_message_id ?? null,
     threadRootMessageId:
       record.threadRootMessageId ?? record.thread_root_message_id ?? null,
+    edited_at: record.edited_at ?? record.editedAt ?? null,
     reactions: Array.isArray(record.reactions) ? record.reactions : [],
     attachments: Array.isArray(record.attachments)
       ? record.attachments.map(normalizeAttachment)
@@ -102,6 +104,19 @@ function normalizeMessageCollection(payload: unknown): Message[] {
 export async function fetchMessages(channelId: string) {
   const data = await requestJson<unknown>(`/messages/channel/${channelId}`);
   return normalizeMessageCollection(data);
+}
+
+/** One page of channel history, newest first. */
+export async function fetchMessagePage(channelId: string, cursor?: string) {
+  const data = await requestJson<{ nextCursor?: string | null }>(
+    `/messages/channel/${channelId}`,
+    { query: { cursor, limit: 50 } },
+  );
+
+  return {
+    items: normalizeMessageCollection(data),
+    nextCursor: data?.nextCursor ?? null,
+  };
 }
 
 export async function fetchThreadMessages(messageId: string) {
@@ -154,7 +169,16 @@ export async function sendMessage(input: SendMessageInput) {
     content: input.content,
     parentMessageId: input.parentMessageId,
     threadRootMessageId: input.threadRootMessageId,
-    attachments: input.attachments,
+    mentions: input.mentions?.length ? input.mentions : undefined,
+    // The api rejects unknown properties, so send only the DTO fields.
+    attachments: input.attachments?.map(
+      ({ url, fileName, mimeType, sizeBytes }) => ({
+        url,
+        fileName,
+        mimeType,
+        sizeBytes,
+      }),
+    ),
   };
 
   const headers = input.guestUserId

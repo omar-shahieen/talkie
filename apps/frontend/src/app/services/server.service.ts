@@ -19,8 +19,17 @@ export async function fetchServers(): Promise<ServerPayload[]> {
   return Array.isArray(data) ? (data as ServerPayload[]) : [];
 }
 
-export async function fetchMyServers(userId: string): Promise<ServerPayload[]> {
-  const data = await requestJson<unknown>(`/servers/mine/${userId}`);
+/**
+ * The api caches GET responses briefly. Pass `fresh` after a change (join,
+ * create, leave) so the new state is not hidden behind a stale cached list.
+ */
+export async function fetchMyServers(
+  userId: string,
+  options: { fresh?: boolean } = {},
+): Promise<ServerPayload[]> {
+  const data = await requestJson<unknown>(`/servers/mine/${userId}`, {
+    query: options.fresh ? { _: Date.now() } : undefined,
+  });
   return Array.isArray(data) ? (data as ServerPayload[]) : [];
 }
 
