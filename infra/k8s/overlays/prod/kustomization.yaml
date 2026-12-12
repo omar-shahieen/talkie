@@ -5,14 +5,33 @@ namespace: talkie
 
 resources:
   - ../../base
-  - ../../infra/postgres
-  - ../../infra/redis
-  - ../../infra/storage
-  - ../../infra/redis-cache
+  - ../../infrastructure/network
+  - ../../infrastructure/postgres
+  - ../../infrastructure/redis
+  - ../../infrastructure/storage
+  - ../../infrastructure/redis-cache
   - hpa.yaml
 
 patches:
   - path: ingress-patch.yaml
+  - target:
+      group: apps
+      version: v1
+      kind: StatefulSet
+      name: postgres
+    patch: |-
+      - op: add
+        path: /spec/volumeClaimTemplates/0/spec/storageClassName
+        value: local-retain
+  - target:
+      group: apps
+      version: v1
+      kind: StatefulSet
+      name: redis
+    patch: |-
+      - op: add
+        path: /spec/volumeClaimTemplates/0/spec/storageClassName
+        value: local-retain
 
 configMapGenerator:
   - name: app-config

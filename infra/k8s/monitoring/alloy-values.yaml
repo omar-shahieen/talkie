@@ -1,0 +1,76 @@
+alloy:
+  configMap:
+    content: |
+      discovery.kubernetes "talkie_pods" {
+        role = "pod"
+        namespaces {
+          names = ["talkie"]
+        }
+      }
+
+      discovery.relabel "talkie_apps" {
+        targets = discovery.kubernetes.talkie_pods.targets
+
+        rule {
+          source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+          regex         = "talkie"
+          action        = "keep"
+        }
+
+        rule {
+          source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_component"]
+          regex         = "api|worker"
+          action        = "keep"
+        }
+
+        rule {
+          source_labels = ["__meta_kubernetes_namespace"]
+          target_label  = "namespace"
+        }
+
+        rule {
+          source_labels = ["__meta_kubernetes_pod_name"]
+          target_label  = "pod"
+        }
+
+        rule {
+          source_labels = ["__meta_kubernetes_pod_container_name"]
+          target_label  = "container"
+        }
+
+        rule {
+          source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_component"]
+          target_label  = "component"
+        }
+      }
+
+      loki.source.kubernetes "talkie" {
+        targets    = discovery.relabel.talkie_apps.output
+        forward_to = [loki.process.parse_json.receiver]
+      }
+
+      loki.process "parse_json" {
+        forward_to = [loki.write.default.receiver]
+
+        stage.json {
+          expressions = {
+            level         = "level",
+            correlationId = "correlationId",
+            context       = "context",
+          }
+        }
+
+        stage.labels {
+          values = {
+            level         = null,
+            correlationId = null,
+            context       = null,
+          }
+        }
+      }
+
+      loki.write "default" {
+        endpoint {
+          url = "http://loki.monitoring.svc.cluster.local:3100/loki/api/v1/push"
+        }
+      }

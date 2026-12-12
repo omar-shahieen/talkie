@@ -4,11 +4,9 @@ kind: Kustomization
 namespace: talkie
 resources:
   - ../../base
-  - ../../infra/postgres
-  - ../../infra/redis
-  - ../../infra/storage
-  - ../../infra/redis-cache
-  # - ../../infra/monitoring
+  - ../../infrastructure/network
+  - ../../infrastructure/postgres
+  - ../../infrastructure/redis
 replicas:
   - name: api
     count: 2
@@ -16,6 +14,19 @@ replicas:
     count: 3
   - name: worker
     count: 1
+
+patches:
+  - target:
+      group: networking.k8s.io
+      version: v1
+      kind: NetworkPolicy
+      name: allow-ingress-to-apps
+    patch: |-
+      - op: add
+        path: /spec/ingress/0/ports/-
+        value:
+          protocol: TCP
+          port: 3000
 
 configMapGenerator:
   - name: app-config

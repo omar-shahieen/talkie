@@ -1,0 +1,24 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: talkie-api
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: talkie
+spec:
+  namespaceSelector:
+    matchNames:
+      - talkie
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: talkie
+      app.kubernetes.io/component: api
+  endpoints:
+    - targetPort: 3000
+      path: /metrics
+      interval: 30s
+      authorization:
+        type: Bearer
+        credentials:
+          name: talkie-metrics-token
+          key: token
