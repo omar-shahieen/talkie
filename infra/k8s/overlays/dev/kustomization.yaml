@@ -34,10 +34,3 @@ configMapGenerator:
       - config.env
     options:
       immutable: true
-
-secretGenerator:
-  - name: app-secret
-    envs:
-      - secret.env
-    options:
-      immutable: true
