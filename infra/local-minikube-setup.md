@@ -10,17 +10,16 @@ Provision and run the **Talkie** Kubernetes stack locally on Minikube using [`in
 
 - **`minikube`**
 - **`kubectl`** (v1.28+ recommended)
-- **`helm`** (v3.14+, required only if using `--direct` mode)
+- **`helm`** (v3.14+, auto-installed by the script if missing)
 - **`docker`** (optional, if building images locally)
 
 ### Resource Sizing
 
-- **CPU**: 4 vCPUs minimum (6+ recommended)
-- **Memory**: 8 GB RAM minimum (10–12 GB recommended)
+- **Defaults**: 3 nodes, 2 vCPUs and 4 GB RAM per node (`--nodes=3 --cpus=2 --memory=4096`)
 - **Disk**: 30 GB+ free space
 
 > [!NOTE]
-> Minikube's default Docker bridge CNI does **not** enforce `NetworkPolicy` resources (`infra/k8s/infrastructure/network/network-policies.yaml`). Pass `--cni calico` (or `cilium`) to the setup script if you want local NetworkPolicy enforcement.
+> The setup script defaults to `--cni calico` so `NetworkPolicy` resources (`infra/k8s/infrastructure/network/network-policies.yaml`) are enforced locally. Override with `--cni` (e.g., `--cni auto` or `--cni cilium`) if needed.
 
 ---
 
@@ -38,7 +37,7 @@ Edit `infra/k8s/overlays/dev/secret.env` and fill in your credentials (`DATABASE
 
 ### Option A: Argo CD GitOps Mode (Default)
 
-Starts Minikube, enables `ingress` and `metrics-server`, creates `app-secret` and `talkie-metrics-token`, installs Argo CD, prints the initial `admin` password, and applies `infra/argo-cd`:
+Starts Minikube (3 nodes, Calico CNI), enables `ingress` and `metrics-server`, creates `app-secret` and `talkie-metrics-token`, installs Argo CD via Helm (if not already installed), prints the initial `admin` password, and applies `infra/argo-cd`:
 
 ```bash
 bash infra/scripts/setup-minikube.sh
@@ -57,10 +56,11 @@ bash infra/scripts/setup-minikube.sh --direct --overlay dev
 | Flag                 | Default  | Description                                      |
 | -------------------- | -------- | ------------------------------------------------ |
 | `--overlay`          | `dev`    | Kustomize overlay (`dev` or `prod`)              |
-| `--cpus`             | `4`      | Minikube vCPUs                                   |
-| `--memory`           | `8192`   | Minikube RAM in MB                               |
+| `--cpus`             | `2`      | Minikube vCPUs per node                          |
+| `--memory`           | `4096`   | Minikube RAM in MB per node                      |
+| `--nodes`            | `3`      | Minikube node count                              |
 | `--disk-size`        | `30g`    | Minikube disk size                               |
-| `--cni`              | _(none)_ | Optional CNI plugin (e.g. `calico`, `cilium`)    |
+| `--cni`              | `calico` | Minikube CNI plugin (e.g. `calico`, `cilium`, `auto`) |
 | `--direct`           | `false`  | Use Helm + Kustomize instead of Argo CD          |
 | `--skip-argocd-apps` | `false`  | Install Argo CD without applying `infra/argo-cd` |
 

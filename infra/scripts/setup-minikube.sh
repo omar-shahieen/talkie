@@ -8,10 +8,11 @@ set -euo pipefail
 #
 # Options:
 #   --overlay <dev|prod>   Kustomize overlay for secrets / direct apply (default: dev)
-#   --cpus <n>             Minikube CPU count (default: 4)
-#   --memory <mb>          Minikube memory in MB (default: 8192)
+#   --cpus <n>             Minikube CPU count per node (default: 2)
+#   --memory <mb>          Minikube memory in MB per node (default: 4096)
+#   --nodes <n>            Minikube node count (default: 3)
 #   --disk-size <size>     Minikube disk size (default: 30g)
-#   --cni <cni>            Minikube CNI plugin (e.g. calico, cilium)
+#   --cni <cni>            Minikube CNI plugin (default: calico)
 #   --direct               Deploy monitoring via Helm and Talkie via Kustomize instead of Argo CD
 #   --skip-argocd-apps     Install Argo CD without applying infra/argo-cd
 #   -h, --help             Show this help message
@@ -20,10 +21,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 OVERLAY="${OVERLAY:-dev}"
-CPUS="${CPUS:-4}"
-MEMORY="${MEMORY:-8192}"
+CPUS="${CPUS:-2}"
+MEMORY="${MEMORY:-4096}"
+NODES="${NODES:-3}"
 DISK_SIZE="${DISK_SIZE:-30g}"
-CNI="${CNI:-}"
+CNI="${CNI:-calico}"
 DIRECT_MODE=false
 SKIP_ARGOCD_APPS=false
 
@@ -32,7 +34,7 @@ warn() { echo "[setup-minikube] WARNING: $*" >&2; }
 err()  { echo "[setup-minikube] ERROR: $*" >&2; exit 1; }
 
 usage() {
-  sed -n '3,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  sed -n '3,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
   exit 0
 }
 
@@ -42,6 +44,7 @@ parse_args() {
       --overlay)          OVERLAY="${2:-}"; shift 2 ;;
       --cpus)             CPUS="${2:-}"; shift 2 ;;
       --memory)           MEMORY="${2:-}"; shift 2 ;;
+      --nodes)            NODES="${2:-}"; shift 2 ;;
       --disk-size)        DISK_SIZE="${2:-}"; shift 2 ;;
       --cni)              CNI="${2:-}"; shift 2 ;;
       --direct)           DIRECT_MODE=true; shift ;;
@@ -54,12 +57,40 @@ parse_args() {
   [[ "$OVERLAY" == "dev" || "$OVERLAY" == "prod" ]] || err "Invalid --overlay '$OVERLAY'. Must be 'dev' or 'prod'."
 }
 
+ensure_helm() {
+  if command -v helm >/dev/null 2>&1; then
+    return 0
+  fi
+
+  log "'helm' not found. Installing Helm..."
+  case "$(uname -s)" in
+    Linux|Darwin)
+      command -v curl >/dev/null 2>&1 || err "'curl' is required to install Helm."
+      curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+      ;;
+    MINGW*|MSYS*|CYGWIN*)
+      if command -v winget >/dev/null 2>&1; then
+        winget install -e --id Helm.Helm
+      elif command -v choco >/dev/null 2>&1; then
+        choco install kubernetes-helm -y
+      elif command -v scoop >/dev/null 2>&1; then
+        scoop install helm
+      else
+        err "Install Helm manually (https://helm.sh/docs/intro/install/) and re-run."
+      fi
+      ;;
+    *)
+      err "Unsupported OS '$(uname -s)' for automatic Helm install."
+      ;;
+  esac
+
+  command -v helm >/dev/null 2>&1 || err "Helm installation failed or requires a new shell to update PATH."
+}
+
 check_prerequisites() {
   command -v minikube >/dev/null 2>&1 || err "'minikube' is required but not installed."
   command -v kubectl >/dev/null 2>&1 || err "'kubectl' is required but not installed."
-  if [[ "$DIRECT_MODE" == true ]]; then
-    command -v helm >/dev/null 2>&1 || err "'helm' is required in --direct mode."
-  fi
+  ensure_helm
 }
 
 provision_cluster() {
@@ -67,7 +98,7 @@ provision_cluster() {
   if minikube status --format='{{.Host}}' 2>/dev/null | grep -q '^Running$'; then
     log "Minikube is already running."
   else
-    local start_args=(--cpus="$CPUS" --memory="$MEMORY" --disk-size="$DISK_SIZE")
+    local start_args=(--cpus="$CPUS" --memory="$MEMORY" --nodes="$NODES" --disk-size="$DISK_SIZE")
     [[ -n "$CNI" ]] && start_args+=(--cni="$CNI")
     minikube start "${start_args[@]}"
   fi
@@ -115,10 +146,22 @@ configure_secrets() {
 }
 
 deploy_argocd() {
-  log "Installing Argo CD..."
-  kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
-  kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
-  kubectl rollout status deployment/argocd-server -n argocd --timeout=180s
+  if helm status argocd -n argocd >/dev/null 2>&1 || kubectl get deployment -n argocd -l app.kubernetes.io/component=server -o name 2>/dev/null | grep -q .; then
+    log "Argo CD is already installed."
+  else
+    log "Installing Argo CD via Helm..."
+    helm repo add argo https://argoproj.github.io/argo-helm
+    helm repo update
+    helm upgrade --install argocd argo/argo-cd \
+      --namespace argocd \
+      --create-namespace
+  fi
+
+  local server_deploy
+  server_deploy=$(kubectl get deployment -n argocd -l app.kubernetes.io/component=server -o name | head -n 1 || true)
+  if [[ -n "$server_deploy" ]]; then
+    kubectl rollout status "$server_deploy" -n argocd --timeout=180s
+  fi
 
   if kubectl get secret argocd-initial-admin-secret -n argocd >/dev/null 2>&1; then
     local argocd_pass
@@ -132,7 +175,9 @@ deploy_argocd() {
     kubectl get applications -n argocd
   fi
 
-  log "Access Argo CD UI: kubectl port-forward svc/argocd-server -n argocd 8085:443"
+  local server_svc
+  server_svc=$(kubectl get svc -n argocd -l app.kubernetes.io/component=server -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || echo "argocd-server")
+  log "Access Argo CD UI: kubectl port-forward svc/$server_svc -n argocd 8085:443"
 }
 
 deploy_direct() {
